@@ -309,7 +309,7 @@ function generateEmailHtml({ title, subtitle, badgeText, contentHtml, ctaText, c
         </div>
         <div>Gen-Vaani Innovations • Technology & Digital Product Engineering</div>
         <div style="margin-top: 4px;">
-          Need to reschedule? Email us at <a href="mailto:info@genvaani.com">info@genvaani.com</a>
+          Need to reschedule? Email us at <a href="mailto:hello@genvaani.com.au">hello@genvaani.com.au</a>
         </div>
         <div class="footer-copy">
           &copy; 2026 GenVaani Innovations Inc. All rights reserved.
@@ -434,7 +434,7 @@ ${instructions.replace(/<[^>]+>/g, '')}
 Best regards,
 Gen-Vaani Innovations Team
 Website: https://genvaani.com
-Support: info@genvaani.com
+Support: hello@genvaani.com.au
   `.trim();
 
   return sendBrevoEmail({

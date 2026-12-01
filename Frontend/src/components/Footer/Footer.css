@@ -54,7 +54,7 @@
 }
 
 .services-col-multi {
-  flex: 1.85;
+  flex: 1.95;
 }
 
 .services-col-multi .footer-heading {
@@ -62,12 +62,12 @@
 }
 
 .contact-col {
-  flex: 1.15;
+  flex: 1.1;
 }
 
 .footer-services-grid {
   display: flex;
-  gap: 32px;
+  gap: 24px;
   align-items: flex-start;
 }
 
@@ -255,11 +255,19 @@
 .contact-link {
   color: #94a3b8;
   text-decoration: none;
+  font-size: 0.92rem;
+  line-height: 1.5;
   transition: color 0.25s ease;
 }
 
 .contact-link:hover {
   color: #00cbf0;
+}
+
+.contact-phone-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
 }
 
 .footer-bottom {

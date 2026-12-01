@@ -359,7 +359,7 @@ const LegalPage = ({ initialTab = 'terms' }) => {
                       <li><strong>Right to Non-Discrimination:</strong> Equal service quality regardless of exercising your privacy rights.</li>
                     </ul>
                     <p>
-                      To exercise any of these rights, email our Data Protection Officer at <a href="mailto:privacy@genvaani.com" className="legal-inline-link">privacy@genvaani.com</a>.
+                      To exercise any of these rights, email our Data Protection Officer at <a href="mailto:hello@genvaani.com.au" className="legal-inline-link">hello@genvaani.com.au</a>.
                     </p>
                   </div>
 

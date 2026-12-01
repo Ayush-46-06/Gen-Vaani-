@@ -66,18 +66,17 @@ const AboutSection = () => {
             </p>
 
             <p className="about-description">
-              GenVaani brings together technology, creativity, and
-              strategic thinking to build digital products that solve
-              real problems. From websites and applications to
-              intelligent digital solutions, we help businesses
-              transform ideas into experiences people value.
+              Based in Canberra, Australia, GenVaani brings together
+              technology, creativity, and strategic thinking to deliver
+              website development, reliable IT support, and digital
+              marketing that solve real business challenges.
             </p>
 
             <p className="about-description">
-              We work alongside ambitious startups and established
-              businesses, combining thoughtful design with reliable
-              engineering to create solutions built for today and
-              ready for tomorrow.
+              We partner with ambitious startups and established
+              organisations across Australia—combining conversion-focused
+              design, Microsoft 365 &amp; Google Workspace IT solutions, and
+              growth-driven engineering built for today and ready for tomorrow.
             </p>
 
             <div className="about-actions">

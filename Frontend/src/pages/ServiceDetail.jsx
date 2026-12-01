@@ -226,11 +226,13 @@ const ServiceDetail = () => {
     getServiceBySlugApi(slug).then((res) => {
       if (isMounted && res && res.success && res.service) {
         setService(res.service);
+        window.dispatchEvent(new CustomEvent('gv-seo-override', { detail: res.service }));
       }
     }).catch((err) => console.warn('Service detail fetch error:', err));
 
     return () => {
       isMounted = false;
+      window.dispatchEvent(new CustomEvent('gv-seo-override', { detail: null }));
     };
   }, [slug]);
 

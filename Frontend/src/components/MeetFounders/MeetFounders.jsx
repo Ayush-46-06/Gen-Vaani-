@@ -170,11 +170,11 @@ const MeetFounders = () => {
 
           {/* Contact Details Card */}
           <div className="founders-contact-box">
-            <a href="mailto:hello@genvaani.com" className="contact-line">
+            <a href="mailto:hello@genvaani.com.au" className="contact-line">
               <span className="contact-icon-bubble">
                 <FiMail />
               </span>
-              <span className="contact-text">hello@genvaani.com</span>
+              <span className="contact-text">hello@genvaani.com.au</span>
             </a>
 
             <a href="https://genvaani.com" target="_blank" rel="noopener noreferrer" className="contact-line">
@@ -184,24 +184,31 @@ const MeetFounders = () => {
               <span className="contact-text">www.genvaani.com</span>
             </a>
 
-            <a href="tel:+919876543210" className="contact-line" title="Call +91 98765 43210">
+            <a href="tel:+61426650425" className="contact-line" title="Call +61 426 650 425">
               <span className="contact-icon-bubble">
                 <FiPhone />
               </span>
-              <span className="contact-text">+91 98765 43210</span>
+              <span className="contact-text">+61 426 650 425</span>
+            </a>
+
+            <a href="tel:+61451178619" className="contact-line" title="Call +61 451 178 619">
+              <span className="contact-icon-bubble">
+                <FiPhone />
+              </span>
+              <span className="contact-text">+61 451 178 619</span>
             </a>
 
             <a
-              href="https://maps.google.com/?q=123+Business+Avenue,+New+York,+NY+10001"
+              href="https://maps.google.com/?q=Canberra,+Australia"
               target="_blank"
               rel="noopener noreferrer"
               className="contact-line"
-              title="Open location on Google Maps"
+              title="Open Canberra, Australia on Google Maps"
             >
               <span className="contact-icon-bubble">
                 <FiMapPin />
               </span>
-              <span className="contact-text">New York, NY 10001 ↗</span>
+              <span className="contact-text">Canberra, Australia ↗</span>
             </a>
           </div>
         </div>

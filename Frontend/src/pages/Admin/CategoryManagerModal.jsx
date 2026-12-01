@@ -27,6 +27,8 @@ export default function CategoryManagerModal({
   const [formData, setFormData] = useState({
     name: '',
     tagline: '',
+    icon: 'grid',
+    bannerImage: '',
     order: 0,
     isActive: true,
   });
@@ -41,6 +43,8 @@ export default function CategoryManagerModal({
     setFormData({
       name: '',
       tagline: '',
+      icon: 'grid',
+      bannerImage: '/banners/category-development.jpg',
       order: categories.length,
       isActive: true,
     });
@@ -53,6 +57,8 @@ export default function CategoryManagerModal({
     setFormData({
       name: cat.name || '',
       tagline: cat.tagline || '',
+      icon: cat.icon || 'grid',
+      bannerImage: cat.bannerImage || '',
       order: cat.order !== undefined ? cat.order : 0,
       isActive: cat.isActive !== false,
     });
@@ -82,6 +88,7 @@ export default function CategoryManagerModal({
         if (res.success) {
           setSuccessMsg(`Category "${formData.name}" created! It now appears as a new column in the navbar.`);
           setEditingId(null);
+          window.dispatchEvent(new Event('gv-catalog-updated'));
           onCategoriesChanged();
         } else {
           setErrorMsg(res.message || 'Failed to create category.');
@@ -91,6 +98,7 @@ export default function CategoryManagerModal({
         if (res.success) {
           setSuccessMsg(`Category "${formData.name}" updated successfully.`);
           setEditingId(null);
+          window.dispatchEvent(new Event('gv-catalog-updated'));
           onCategoriesChanged();
         } else {
           setErrorMsg(res.message || 'Failed to update category.');
@@ -295,7 +303,7 @@ export default function CategoryManagerModal({
                 </div>
               </div>
 
-              <div style={{ marginBottom: '16px' }}>
+              <div style={{ marginBottom: '14px' }}>
                 <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
                   Tagline / Column Description
                 </label>
@@ -315,6 +323,51 @@ export default function CategoryManagerModal({
                 <small style={{ color: '#64748b', fontSize: '0.75rem' }}>
                   Short description shown right below the category title in the navbar column.
                 </small>
+              </div>
+
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))', gap: '14px', marginBottom: '16px' }}>
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Category Icon Preset
+                  </label>
+                  <select
+                    value={formData.icon}
+                    onChange={(e) => setFormData({ ...formData, icon: e.target.value })}
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '0.88rem',
+                      background: '#fff',
+                    }}
+                  >
+                    <option value="design">Design &amp; Creative (Palette)</option>
+                    <option value="code">Development &amp; Tech (&lt;/&gt;)</option>
+                    <option value="growth">Digital Marketing (Megaphone)</option>
+                    <option value="it">Business IT Solutions (Laptop)</option>
+                    <option value="grid">General Solutions (Grid)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label style={{ display: 'block', fontSize: '0.82rem', fontWeight: 600, color: '#334155', marginBottom: '4px' }}>
+                    Card Banner Image URL
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.bannerImage}
+                    onChange={(e) => setFormData({ ...formData, bannerImage: e.target.value })}
+                    placeholder="/banners/category-development.jpg"
+                    style={{
+                      width: '100%',
+                      padding: '9px 12px',
+                      borderRadius: '10px',
+                      border: '1px solid #cbd5e1',
+                      fontSize: '0.88rem',
+                    }}
+                  />
+                </div>
               </div>
 
               <div style={{ display: 'flex', justifyContent: 'flex-end', gap: '10px' }}>

@@ -16,28 +16,45 @@ export const defaultCategories = [
   {
     name: 'Design & Creative',
     slug: 'design-creative',
-    tagline: 'UI/UX, branding and creative design.',
+    tagline: 'Build memorable brands and experiences.',
     icon: 'design',
+    bannerImage: '/banners/category-design.jpg',
     order: 0,
     isActive: true,
   },
   {
-    name: 'Development & Digital Products',
-    slug: 'development-digital',
-    tagline: 'Websites, applications and software.',
+    name: 'Development & Technology',
+    slug: 'development-technology',
+    tagline: 'Build powerful digital solutions.',
     icon: 'code',
+    bannerImage: '/banners/category-development.jpg',
     order: 1,
     isActive: true,
   },
   {
-    name: 'Marketing & Growth',
-    slug: 'marketing-growth',
-    tagline: 'Google Ads, Meta Ads, SEO and digital marketing.',
+    name: 'Digital Marketing',
+    slug: 'digital-marketing',
+    tagline: 'Reach audiences and drive growth.',
     icon: 'growth',
+    bannerImage: '/banners/category-marketing.jpg',
     order: 2,
     isActive: true,
   },
+  {
+    name: 'Business IT Solutions',
+    slug: 'business-it-solutions',
+    tagline: 'Keep your business connected and productive.',
+    icon: 'it',
+    bannerImage: '/banners/category-it.jpg',
+    order: 3,
+    isActive: true,
+  },
 ];
+
+const LEGACY_CATEGORY_MAP = {
+  'Development & Digital Products': 'Development & Technology',
+  'Marketing & Growth': 'Digital Marketing',
+};
 
 /**
  * @desc Get all service categories
@@ -54,6 +71,66 @@ export const getAllCategories = async (req, res) => {
     if (categories.length === 0) {
       console.log('No service categories found in database. Auto-seeding default categories...');
       categories = await ServiceCategory.insertMany(defaultCategories);
+      return res.status(200).json({
+        success: true,
+        count: categories.length,
+        categories,
+      });
+    }
+
+    // Migrate legacy category names & ensure all default 4 categories exist
+    let mutated = false;
+    for (const cat of categories) {
+      const mappedName = LEGACY_CATEGORY_MAP[cat.name];
+      if (mappedName) {
+        const defaultDef = defaultCategories.find((d) => d.name === mappedName);
+        const alreadyExists = await ServiceCategory.findOne({ name: mappedName });
+        if (!alreadyExists && defaultDef) {
+          await ServiceCategory.findByIdAndUpdate(cat._id, {
+            $set: {
+              name: defaultDef.name,
+              slug: defaultDef.slug,
+              tagline: defaultDef.tagline,
+              icon: defaultDef.icon,
+              bannerImage: cat.bannerImage || defaultDef.bannerImage,
+              order: defaultDef.order,
+            },
+          });
+          await Service.updateMany(
+            { category: cat.name },
+            { $set: { category: defaultDef.name } }
+          );
+          mutated = true;
+        }
+      } else {
+        const defaultDef = defaultCategories.find((d) => d.name === cat.name);
+        if (defaultDef) {
+          const patch = {};
+          if (cat.tagline !== defaultDef.tagline) patch.tagline = defaultDef.tagline;
+          if (cat.order !== defaultDef.order) patch.order = defaultDef.order;
+          if (!cat.bannerImage && defaultDef.bannerImage) patch.bannerImage = defaultDef.bannerImage;
+          if (!cat.icon && defaultDef.icon) patch.icon = defaultDef.icon;
+          if (Object.keys(patch).length > 0) {
+            await ServiceCategory.findByIdAndUpdate(cat._id, { $set: patch });
+            mutated = true;
+          }
+        }
+      }
+    }
+
+    const allStored = await ServiceCategory.find().select('name slug');
+    const storedNames = new Set(allStored.map((c) => c.name));
+    const storedSlugs = new Set(allStored.map((c) => c.slug));
+    const missingCats = defaultCategories.filter(
+      (dc) => !storedNames.has(dc.name) && !storedSlugs.has(dc.slug)
+    );
+    if (missingCats.length > 0) {
+      await ServiceCategory.insertMany(missingCats);
+      mutated = true;
+    }
+
+    if (mutated) {
+      categories = await ServiceCategory.find(query).sort({ order: 1, createdAt: 1 });
     }
 
     return res.status(200).json({
@@ -78,7 +155,7 @@ export const getAllCategories = async (req, res) => {
  */
 export const createCategory = async (req, res) => {
   try {
-    const { name, tagline, icon, order, isActive } = req.body;
+    const { name, tagline, icon, bannerImage, order, isActive } = req.body;
 
     if (!name || !name.trim()) {
       return res.status(400).json({
@@ -107,6 +184,7 @@ export const createCategory = async (req, res) => {
       slug,
       tagline: (tagline || '').trim(),
       icon: icon || 'grid',
+      bannerImage: (bannerImage || '').trim(),
       order: order !== undefined ? Number(order) : 99,
       isActive: isActive !== undefined ? isActive : true,
     });
@@ -134,7 +212,7 @@ export const createCategory = async (req, res) => {
 export const updateCategory = async (req, res) => {
   try {
     const { id } = req.params;
-    const { name, tagline, icon, order, isActive } = req.body;
+    const { name, tagline, icon, bannerImage, order, isActive } = req.body;
 
     const oldCategory = await ServiceCategory.findById(id);
     if (!oldCategory) {
@@ -153,6 +231,7 @@ export const updateCategory = async (req, res) => {
     }
     if (tagline !== undefined) updates.tagline = tagline.trim();
     if (icon !== undefined) updates.icon = icon;
+    if (bannerImage !== undefined) updates.bannerImage = String(bannerImage).trim();
     if (order !== undefined) updates.order = Number(order);
     if (isActive !== undefined) updates.isActive = Boolean(isActive);
 

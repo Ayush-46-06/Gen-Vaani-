@@ -1,0 +1,66 @@
+# GenVaani (Gen-Vaani) — Complete Company & Service Reference
+
+> Your Voice, Always Heard — Canberra, Australia Website Development, Business IT Support, and Digital Marketing Agency.
+
+## Overview
+GenVaani (also written Gen-Vaani or GenVaani Australia) is a full-service technology, design, IT support, and digital marketing company based in **Canberra, Australian Capital Territory (ACT), Australia**. We partner with startups, small-to-medium enterprises (SMEs), and growing organisations across Canberra, Sydney, Melbourne, Brisbane, Perth, Adelaide, and wider Australia.
+
+Our multidisciplinary team unifies four practice areas under one roof so Australian businesses do not have to coordinate disconnected web developers, IT contractors, designers, and marketing agencies:
+1. **Design & Creative** — Build memorable brands and user experiences.
+2. **Development & Technology** — Build fast, scalable, SEO-engineered websites, applications, and APIs.
+3. **Digital Marketing** — Drive qualified traffic and leads through Google & Meta Ads, Local SEO & Google Business Profile optimisation, Social Media, and Email Marketing.
+4. **Business IT Solutions** — Keep teams productive and secure with General IT Support, Microsoft 365 Setup, Google Workspace Setup, and Business Email Solutions.
+
+## Contact & Location Details
+- **Legal / Brand Name:** GenVaani (Gen-Vaani)
+- **Tagline:** Your Voice, Always Heard
+- **Headquarters:** Canberra, ACT, Australia (Latitude: -35.2809, Longitude: 149.1300)
+- **Service Coverage:** Canberra, ACT, New South Wales, Victoria, Queensland, Western Australia, South Australia, Tasmania, Northern Territory (Australia-wide remote & Canberra local support)
+- **Email:** hello@genvaani.com.au
+- **Telephone:** +61 426 650 425 | +61 451 178 619
+- **Booking Page:** https://genvaani.com.au/contact
+- **Social Media:**
+  - Instagram: https://www.instagram.com/genvaani.australia/
+  - LinkedIn: https://www.linkedin.com/in/gen-vaani-australia-243348424/
+  - Facebook: https://www.facebook.com/people/GenVaani/61584871261698/
+  - TikTok: http://www.tiktok.com/@genvaani.australia
+
+## Detailed Services
+
+### 1. Design & Creative
+- **UI & UX Design** (https://genvaani.com.au/services/ui-ux-design): User research, interactive prototyping, conversion-focused interfaces, and scalable design systems.
+- **Branding & Identity** (https://genvaani.com.au/services/branding-identity): Brand positioning, logo suites, typography, colour systems, and brand guidelines.
+- **Creative Design & Media** (https://genvaani.com.au/services/creative-design): Campaign visuals, digital ad creative, pitch decks, and social media assets.
+- **Website Design** (https://genvaani.com.au/services/website-design): Responsive layouts designed for clarity, accessibility, and mobile conversion.
+
+### 2. Development & Technology
+- **Website Development** (https://genvaani.com.au/services/website-development): Custom React, Node.js, and modern full-stack websites engineered for speed, security, Core Web Vitals, technical SEO, and lead capture.
+- **Application Development** (https://genvaani.com.au/services/application-development): Custom web apps, client portals, booking platforms, and cross-platform mobile applications.
+- **Custom Software & APIs** (https://genvaani.com.au/services/custom-software): Bespoke software engineering, third-party API integrations, workflow automation, and database architecture.
+
+### 3. Digital Marketing
+- **Digital Marketing** (https://genvaani.com.au/services/digital-marketing): Full-funnel strategy and campaign execution aligned to Australian buyer behaviour.
+- **Google & Meta Ads** (https://genvaani.com.au/services/google-ads-meta-ads): Targeted Google Search, Performance Max, Facebook, and Instagram ad management with conversion tracking.
+- **Local SEO & Google Business** (https://genvaani.com.au/services/local-seo): On-page SEO, structured schema, local citation consistency, and Google Business Profile ranking optimisation for Canberra and Australian service areas.
+- **Social Media Management** (https://genvaani.com.au/services/social-media-management): Ongoing content calendars, creative production, and community growth.
+- **Email Marketing** (https://genvaani.com.au/services/email-marketing): Automated onboarding sequences, customer retention campaigns, and deliverability setup.
+
+### 4. Business IT Solutions
+- **General IT Support** (https://genvaani.com.au/services/general-it-support): Reliable business IT support, workstation provisioning, troubleshooting, cloud backup, and cybersecurity hygiene for Canberra and Australian teams.
+- **Microsoft 365 Setup** (https://genvaani.com.au/services/microsoft-365-setup): End-to-end Microsoft 365 tenant configuration, Exchange email migration, Teams, SharePoint, OneDrive, and MFA security policies.
+- **Google Workspace Setup** (https://genvaani.com.au/services/google-workspace-setup): Google Workspace domain verification, custom business Gmail setup, Shared Drives, and Zero-Downtime migrations.
+- **Business Email Solutions** (https://genvaani.com.au/services/business-email-solutions): Branded `@yourdomain.com.au` business email with full DNS configuration (MX, SPF, DKIM, DMARC) so emails land in the inbox.
+
+## Frequently Asked Questions
+
+**What is GenVaani and what services do you offer in Australia?**
+GenVaani (Gen-Vaani) is a Canberra, Australia digital technology and consulting agency offering Website Development, Custom Software & APIs, Business IT Support (Microsoft 365, Google Workspace, Business Email Solutions), Digital Marketing (Google & Meta Ads, Local SEO, Social Media, Email Marketing), and UI/UX & Brand Design for businesses across Australia.
+
+**Do you provide website development and IT support in Canberra and across Australia?**
+Yes. Headquartered in Canberra, ACT, GenVaani delivers custom website development, web applications, and managed IT support—including Microsoft 365 setup, Google Workspace migration, and general IT helpdesk—for organisations in Canberra, Sydney, Melbourne, Brisbane, and Australia-wide.
+
+**How does GenVaani help businesses grow with Digital Marketing and Local SEO?**
+We combine conversion-focused web engineering with Google & Meta Ads, Local SEO & Google Business Profile optimisation, Social Media Management, and high-deliverability Email Marketing tailored for Australian markets.
+
+**Is GenVaani secure and can you integrate with existing business systems?**
+Yes. Security is built in across every build with HTTPS/TLS, role-based access control, SPF/DKIM/DMARC email authentication, and seamless API integrations with CRMs, accounting tools, Microsoft 365, and Google Workspace.

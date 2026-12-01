@@ -1,0 +1,4 @@
+Contact: mailto:hello@genvaani.com.au
+Preferred-Languages: en-AU, en
+Canonical: https://genvaani.com.au/.well-known/security.txt
+Expires: 2027-12-31T23:59:59.000Z

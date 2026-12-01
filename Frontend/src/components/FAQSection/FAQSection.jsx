@@ -1,27 +1,10 @@
 import React, { useState } from 'react';
+import { HOME_FAQS } from '../../data/seoConfig';
 import './FAQSection.css';
 
 const FAQSection = () => {
   const [activeIndex, setActiveIndex] = useState(0);
-
-  const faqs = [
-    {
-      question: "What is GenVaani?",
-      answer: "GenVaani is a comprehensive consulting and technology platform designed to transform businesses, streamline processes, and scale efficiently with innovative solutions."
-    },
-    {
-      question: "How does GenVaani work?",
-      answer: "We work closely with your team to understand your business needs, formulate a strategic plan, and deploy customized technological or consulting solutions."
-    },
-    {
-      question: "Is GenVaani secure?",
-      answer: "Yes, security is our top priority. We use enterprise-grade encryption and follow industry best practices to ensure your data is always protected."
-    },
-    {
-      question: "Can GenVaani integrate with other software?",
-      answer: "Absolutely. Our solutions are built with flexibility in mind, offering seamless API integrations with most major enterprise software and accounting tools."
-    }
-  ];
+  const faqs = HOME_FAQS;
 
   const toggleAccordion = (index) => {
     setActiveIndex(activeIndex === index ? -1 : index);
@@ -73,7 +56,7 @@ const FAQSection = () => {
 
               <div
                 className="faq-answer-wrapper"
-                style={{ maxHeight: activeIndex === index ? '200px' : '0' }}
+                style={{ maxHeight: activeIndex === index ? '300px' : '0' }}
               >
                 <div className="faq-answer">
                   <p>{faq.answer}</p>

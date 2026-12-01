@@ -22,7 +22,12 @@ const ServiceCategorySchema = new mongoose.Schema(
     },
     icon: {
       type: String,
-      default: 'grid', // 'design', 'code', 'growth', 'grid'
+      default: 'grid', // 'design', 'code', 'growth', 'it', 'grid'
+      trim: true,
+    },
+    bannerImage: {
+      type: String,
+      default: '',
       trim: true,
     },
     order: {

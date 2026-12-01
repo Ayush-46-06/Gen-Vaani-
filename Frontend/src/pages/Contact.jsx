@@ -682,9 +682,9 @@ export default function Contact() {
               <p className="sidebar-label">DIRECT REACH OUT</p>
               <div className="sidebar-direct-list">
                 <a
-                  href="mailto:info@genvaani.com"
+                  href="mailto:hello@genvaani.com.au"
                   className="sidebar-direct-card"
-                  title="Send email to info@genvaani.com"
+                  title="Send email to hello@genvaani.com.au"
                 >
                   <span className="sidebar-direct-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -694,15 +694,11 @@ export default function Contact() {
                   </span>
                   <div className="sidebar-direct-text">
                     <small>Email</small>
-                    <b>info@genvaani.com</b>
+                    <b>hello@genvaani.com.au</b>
                   </div>
                 </a>
 
-                <a
-                  href="tel:+12125551234"
-                  className="sidebar-direct-card"
-                  title="Call +1 (212) 555-1234"
-                >
+                <div className="sidebar-direct-card">
                   <span className="sidebar-direct-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
                       <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"/>
@@ -710,16 +706,29 @@ export default function Contact() {
                   </span>
                   <div className="sidebar-direct-text">
                     <small>Phone</small>
-                    <b>+1 (212) 555-1234</b>
+                    <a
+                      href="tel:+61426650425"
+                      title="Call +61 426 650 425"
+                      style={{ color: 'inherit', textDecoration: 'none' }}
+                    >
+                      <b>+61 426 650 425</b>
+                    </a>
+                    <a
+                      href="tel:+61451178619"
+                      title="Call +61 451 178 619"
+                      style={{ color: 'inherit', textDecoration: 'none' }}
+                    >
+                      <b>+61 451 178 619</b>
+                    </a>
                   </div>
-                </a>
+                </div>
 
                 <a
-                  href="https://maps.google.com/?q=123+Business+Avenue,+New+York,+NY+10001"
+                  href="https://maps.google.com/?q=Canberra,+Australia"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="sidebar-direct-card"
-                  title="Open headquarters in Google Maps"
+                  title="Open Canberra, Australia in Google Maps"
                 >
                   <span className="sidebar-direct-icon" aria-hidden="true">
                     <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
@@ -728,8 +737,8 @@ export default function Contact() {
                     </svg>
                   </span>
                   <div className="sidebar-direct-text">
-                    <small>Headquarters</small>
-                    <b>New York, NY 10001 ↗</b>
+                    <small>Business Address</small>
+                    <b>Canberra, Australia ↗</b>
                   </div>
                 </a>
               </div>

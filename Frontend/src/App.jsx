@@ -3,6 +3,7 @@ import { BrowserRouter as Router, Routes, Route, useLocation } from 'react-route
 import Navbar from './components/Navbar';
 import Footer from './components/Footer/Footer';
 import ScrollToTop from './components/ScrollToTop/ScrollToTop';
+import SeoHead from './components/SeoHead/SeoHead';
 import Preloader from './components/Preloader/Preloader';
 import { PreloaderProvider, usePreloader } from './context/PreloaderContext';
 import './App.css';
@@ -28,6 +29,7 @@ function AppLayout() {
 
   return (
     <div className={`app-wrapper ${isAdminRoute ? 'admin-layout-wrapper' : ''}`}>
+      <SeoHead />
       <ScrollToTop />
       {!isAdminRoute && <Navbar />}
       <Suspense fallback={<div className="route-loading-fallback"><div className="route-spinner" /></div>}>

@@ -12,6 +12,17 @@ function slugify(text) {
     .replace(/--+/g, '-'); // Replace multiple - with single -
 }
 
+const LEGACY_SERVICE_CATEGORY_MAP = {
+  'Development & Digital Products': 'Development & Technology',
+  'Marketing & Growth': 'Digital Marketing',
+};
+
+const LEGACY_TITLE_RENAMES = {
+  'ui-ux-design': 'UI & UX Design',
+  'google-ads-meta-ads': 'Google & Meta Ads',
+  'local-seo': 'Local SEO & Google Business',
+};
+
 /**
  * @desc Get all services
  * @route GET /api/services
@@ -21,7 +32,7 @@ export const getAllServices = async (req, res) => {
   try {
     const showAll = req.query.all === 'true';
     const query = showAll ? {} : { isActive: true };
-    const services = await Service.find(query).sort({ order: 1, createdAt: 1 });
+    let services = await Service.find(query).sort({ order: 1, createdAt: 1 });
 
     // If database is completely empty, automatically seed default services!
     if (services.length === 0) {
@@ -34,7 +45,7 @@ export const getAllServices = async (req, res) => {
       });
     }
 
-    // Auto-seed missing default services to ensure balanced category columns
+    // Auto-seed missing default services to ensure all 4 navbar columns are populated
     const existingSlugs = new Set(services.map((s) => s.slug));
     const missingDefaults = defaultServices.filter((ds) => !existingSlugs.has(ds.slug));
     if (missingDefaults.length > 0) {
@@ -47,19 +58,46 @@ export const getAllServices = async (req, res) => {
       }
     }
 
-    // Auto-backfill category if any existing service has none
+    // Sync legacy categories, renamed default titles, and default ordering
+    let needsResort = false;
+    const defaultBySlug = new Map(defaultServices.map((ds) => [ds.slug, ds]));
     for (const s of services) {
+      const updates = {};
       if (!s.category) {
-        let cat = 'Development & Digital Products';
+        let cat = 'Development & Technology';
         const text = `${s.slug || ''} ${s.title || ''}`.toLowerCase();
         if (text.includes('design') || text.includes('ui') || text.includes('ux') || text.includes('brand') || text.includes('creative')) {
           cat = 'Design & Creative';
-        } else if (text.includes('ad') || text.includes('seo') || text.includes('market') || text.includes('growth')) {
-          cat = 'Marketing & Growth';
+        } else if (text.includes('ad') || text.includes('seo') || text.includes('market') || text.includes('social')) {
+          cat = 'Digital Marketing';
+        } else if (text.includes('it') || text.includes('microsoft') || text.includes('workspace') || text.includes('email')) {
+          cat = 'Business IT Solutions';
         }
-        s.category = cat;
-        Service.findByIdAndUpdate(s._id, { category: cat }).catch((err) => console.warn('Category backfill error:', err));
+        updates.category = cat;
+      } else if (LEGACY_SERVICE_CATEGORY_MAP[s.category]) {
+        updates.category = LEGACY_SERVICE_CATEGORY_MAP[s.category];
       }
+
+      if (LEGACY_TITLE_RENAMES[s.slug] && s.title !== LEGACY_TITLE_RENAMES[s.slug]) {
+        updates.title = LEGACY_TITLE_RENAMES[s.slug];
+      }
+
+      const def = defaultBySlug.get(s.slug);
+      if (def && s.order !== def.order) {
+        updates.order = def.order;
+        needsResort = true;
+      }
+
+      if (Object.keys(updates).length > 0) {
+        Object.assign(s, updates);
+        Service.findByIdAndUpdate(s._id, { $set: updates }).catch((err) =>
+          console.warn('Service sync error:', err)
+        );
+      }
+    }
+
+    if (needsResort || missingDefaults.length > 0) {
+      services = await Service.find(query).sort({ order: 1, createdAt: 1 });
     }
 
     return res.status(200).json({

@@ -1,0 +1,40 @@
+services:
+  - type: web
+    name: genvaani-backend
+    runtime: node
+    plan: free
+    region: singapore
+    rootDir: Backend
+    buildCommand: npm install --omit=dev
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "20"
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: ADMIN_SECRET_KEY
+        sync: false
+      - key: CLIENT_URL
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: BREVO_SENDER_EMAIL
+        sync: false
+      - key: BREVO_SENDER_NAME
+        value: GenVaani
+      - key: ADMIN_NOTIFICATION_EMAIL
+        sync: false
+      - key: IMAGEKIT_PRIVATE_KEY
+        sync: false
+      - key: CRON_SECRET
+        generateValue: true
+      - key: MEETING_REMINDER_MINUTES
+        value: "30"
+      - key: REMINDER_CHECK_INTERVAL_MS
+        value: "60000"

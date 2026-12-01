@@ -1,21 +1,28 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
 import { FiMapPin, FiMail, FiPhone, FiArrowRight } from 'react-icons/fi';
-import { FaFacebookF, FaXTwitter, FaLinkedinIn, FaInstagram } from 'react-icons/fa6';
+import { FaFacebookF, FaLinkedinIn, FaInstagram, FaTiktok } from 'react-icons/fa6';
 import { getServicesApi } from '../../services/serviceApi';
 import './Footer.css';
 import logo from '../../assets/PNG/genvaani-footer-logo-white.png';
 
 const DEFAULT_FOOTER_SERVICES = [
+  { slug: 'ui-ux-design', title: 'UI & UX Design' },
+  { slug: 'branding-identity', title: 'Branding & Identity' },
+  { slug: 'creative-design', title: 'Creative Design & Media' },
+  { slug: 'website-design', title: 'Website Design' },
   { slug: 'website-development', title: 'Website Development' },
   { slug: 'application-development', title: 'Application Development' },
-  { slug: 'google-ads-meta-ads', title: 'Google Ads & Meta Ads' },
   { slug: 'custom-software', title: 'Custom Software & APIs' },
-  { slug: 'ui-ux-design', title: 'UI and UX Design' },
-  { slug: 'branding-identity', title: 'Branding & Identity' },
-  { slug: 'local-seo', title: 'Local SEO & Business Profile' },
-  { slug: 'creative-design', title: 'Creative Design & Media' },
   { slug: 'digital-marketing', title: 'Digital Marketing' },
+  { slug: 'google-ads-meta-ads', title: 'Google & Meta Ads' },
+  { slug: 'local-seo', title: 'Local SEO & Google Business' },
+  { slug: 'social-media-management', title: 'Social Media Management' },
+  { slug: 'email-marketing', title: 'Email Marketing' },
+  { slug: 'general-it-support', title: 'General IT Support' },
+  { slug: 'microsoft-365-setup', title: 'Microsoft 365 Setup' },
+  { slug: 'google-workspace-setup', title: 'Google Workspace Setup' },
+  { slug: 'business-email-solutions', title: 'Business Email Solutions' },
 ];
 
 const QUICK_LINKS = [
@@ -44,10 +51,10 @@ const Footer = () => {
     };
   }, []);
 
-  // Split services into columns of at most 5 items each
+  // Split services into columns of at most 6 items each (e.g. 6, 6, 4 for 16 services)
   const serviceChunks = useMemo(() => {
     const list = services && services.length > 0 ? services : DEFAULT_FOOTER_SERVICES;
-    const chunkSize = 5;
+    const chunkSize = 6;
     const chunks = [];
     for (let i = 0; i < list.length; i += chunkSize) {
       chunks.push(list.slice(i, i + chunkSize));
@@ -76,17 +83,45 @@ const Footer = () => {
               Transforming businesses with innovative solutions since 2026. We help companies scale efficiently and sustainably with high-performance digital products.
             </p>
             <div className="social-icons">
-              <a href="https://facebook.com" target="_blank" rel="noopener noreferrer" className="social-icon" title="Facebook" aria-label="Facebook">
-                <FaFacebookF />
+              <a
+                href="https://www.instagram.com/genvaani.australia/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon"
+                title="Instagram"
+                aria-label="Instagram"
+              >
+                <FaInstagram />
               </a>
-              <a href="https://twitter.com" target="_blank" rel="noopener noreferrer" className="social-icon" title="Twitter / X" aria-label="Twitter / X">
-                <FaXTwitter />
-              </a>
-              <a href="https://linkedin.com" target="_blank" rel="noopener noreferrer" className="social-icon" title="LinkedIn" aria-label="LinkedIn">
+              <a
+                href="https://www.linkedin.com/in/gen-vaani-australia-243348424/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon"
+                title="LinkedIn"
+                aria-label="LinkedIn"
+              >
                 <FaLinkedinIn />
               </a>
-              <a href="https://instagram.com" target="_blank" rel="noopener noreferrer" className="social-icon" title="Instagram" aria-label="Instagram">
-                <FaInstagram />
+              <a
+                href="https://www.facebook.com/people/GenVaani/61584871261698/"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon"
+                title="Facebook"
+                aria-label="Facebook"
+              >
+                <FaFacebookF />
+              </a>
+              <a
+                href="https://www.tiktok.com/@genvaani.australia"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="social-icon"
+                title="TikTok"
+                aria-label="TikTok"
+              >
+                <FaTiktok />
               </a>
             </div>
           </div>
@@ -129,40 +164,52 @@ const Footer = () => {
           <div className="footer-col contact-col">
             <h4 className="footer-heading">Get In Touch</h4>
             <a
-              href="https://maps.google.com/?q=123+Business+Avenue,+New+York,+NY+10001"
+              href="https://maps.google.com/?q=Canberra,+Australia"
               target="_blank"
               rel="noopener noreferrer"
               className="contact-item contact-item-link"
-              title="Open office in Google Maps"
-              aria-label="Open our location at 123 Business Avenue, New York on Google Maps"
+              title="Open Canberra, Australia in Google Maps"
+              aria-label="Open our location in Canberra, Australia on Google Maps"
             >
               <span className="contact-icon-box" aria-hidden="true">
                 <FiMapPin />
               </span>
-              <p>123 Business Avenue<br />New York, NY 10001</p>
+              <p>Canberra, Australia</p>
             </a>
             <a
-              href="mailto:info@genvaani.com"
+              href="mailto:hello@genvaani.com.au"
               className="contact-item contact-item-link"
-              title="Send email to info@genvaani.com"
-              aria-label="Send email to info@genvaani.com"
+              title="Send email to hello@genvaani.com.au"
+              aria-label="Send email to hello@genvaani.com.au"
             >
               <span className="contact-icon-box" aria-hidden="true">
                 <FiMail />
               </span>
-              <p>info@genvaani.com</p>
+              <p>hello@genvaani.com.au</p>
             </a>
-            <a
-              href="tel:+12125551234"
-              className="contact-item contact-item-link"
-              title="Call +1 (212) 555-1234"
-              aria-label="Call +1 (212) 555-1234"
-            >
+            <div className="contact-item">
               <span className="contact-icon-box" aria-hidden="true">
                 <FiPhone />
               </span>
-              <p>+1 (212) 555-1234</p>
-            </a>
+              <div className="contact-phone-stack">
+                <a
+                  href="tel:+61426650425"
+                  className="contact-link"
+                  title="Call +61 426 650 425"
+                  aria-label="Call +61 426 650 425"
+                >
+                  +61 426 650 425
+                </a>
+                <a
+                  href="tel:+61451178619"
+                  className="contact-link"
+                  title="Call +61 451 178 619"
+                  aria-label="Call +61 451 178 619"
+                >
+                  +61 451 178 619
+                </a>
+              </div>
+            </div>
           </div>
         </div>
 

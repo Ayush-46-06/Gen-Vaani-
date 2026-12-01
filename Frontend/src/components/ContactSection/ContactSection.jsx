@@ -81,12 +81,12 @@ const ContactSection = () => {
 
           <div className="contact-details">
             <a
-              href="https://www.google.com/maps/search/?api=1&query=Jl.+Raya+Kampus+Unud,+Jimbaran,+Bali+80361"
+              href="https://www.google.com/maps/search/?api=1&query=Canberra,+Australia"
               target="_blank"
               rel="noopener noreferrer"
               className="contact-detail-item contact-detail-link"
-              title="Open Jimbaran, Bali location in Google Maps"
-              aria-label="Open Jimbaran, Bali location in Google Maps"
+              title="Open Canberra, Australia in Google Maps"
+              aria-label="Open Canberra, Australia location in Google Maps"
             >
               <div className="contact-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -95,36 +95,16 @@ const ContactSection = () => {
                 </svg>
               </div>
               <div className="contact-text">
-                <h3>Jimbaran, Bali ↗</h3>
-                <p>Jl. Raya Kampus Unud, Jimbaran, Bali - 80361</p>
+                <h3>Canberra, Australia ↗</h3>
+                <p>Canberra, Australia</p>
               </div>
             </a>
 
             <a
-              href="https://www.google.com/maps/search/?api=1&query=Jl.+Kejawan+Putih+Indah,+Mulyorejo,+Surabaya+60112"
-              target="_blank"
-              rel="noopener noreferrer"
+              href="mailto:hello@genvaani.com.au"
               className="contact-detail-item contact-detail-link"
-              title="Open Surabaya location in Google Maps"
-              aria-label="Open Surabaya location in Google Maps"
-            >
-              <div className="contact-icon" aria-hidden="true">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                  <path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path>
-                  <circle cx="12" cy="10" r="3"></circle>
-                </svg>
-              </div>
-              <div className="contact-text">
-                <h3>Pakuwon City, Surabaya ↗</h3>
-                <p>Jl. Kejawan Putih Indah, Mulyorejo, SBY - 60112</p>
-              </div>
-            </a>
-
-            <a
-              href="mailto:info@genvaani.com"
-              className="contact-detail-item contact-detail-link"
-              title="Send email to info@genvaani.com"
-              aria-label="Send email to info@genvaani.com"
+              title="Send email to hello@genvaani.com.au"
+              aria-label="Send email to hello@genvaani.com.au"
             >
               <div className="contact-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
@@ -134,16 +114,11 @@ const ContactSection = () => {
               </div>
               <div className="contact-text">
                 <h3>Email Us Directly</h3>
-                <p>info@genvaani.com</p>
+                <p>hello@genvaani.com.au</p>
               </div>
             </a>
 
-            <a
-              href="tel:+12125551234"
-              className="contact-detail-item contact-detail-link"
-              title="Call us at +1 (212) 555-1234"
-              aria-label="Call +1 (212) 555-1234"
-            >
+            <div className="contact-detail-item">
               <div className="contact-icon" aria-hidden="true">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
                   <path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path>
@@ -151,9 +126,13 @@ const ContactSection = () => {
               </div>
               <div className="contact-text">
                 <h3>Call Our Studio</h3>
-                <p>+1 (212) 555-1234</p>
+                <p>
+                  <a href="tel:+61426650425" style={{ color: 'inherit', textDecoration: 'none' }}>+61 426 650 425</a>
+                  <br />
+                  <a href="tel:+61451178619" style={{ color: 'inherit', textDecoration: 'none' }}>+61 451 178 619</a>
+                </p>
               </div>
-            </a>
+            </div>
           </div>
         </div>
 
@@ -230,8 +209,8 @@ const ContactSection = () => {
       {/* Map Section */}
       <div className="contact-map-wrapper">
         <iframe
-          title="Location Map"
-          src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d126214.39709664654!2d115.08865620959146!3d-8.796013214589254!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x2dd244ebbb66e2c5%3A0x88981665a3d70659!2sJimbaran%2C%20South%20Kuta%2C%20Badung%20Regency%2C%20Bali!5e0!3m2!1sen!2sid!4v1714578161556!5m2!1sen!2sid"
+          title="Canberra, Australia Location Map"
+          src="https://www.google.com/maps?q=Canberra,+Australia&output=embed"
           width="100%"
           height="100%"
           style={{ border: 0 }}
