@@ -1,38 +1,18 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { servicesData } from '../data/servicesData';
 import { getServicesApi } from '../services/serviceApi';
+import { DEFAULT_SERVICE_CATALOG } from '../data/defaultServiceCatalog';
+import { getServiceRowIcon } from '../utils/serviceMenuMeta';
 import ServicePricing from '../components/ServicePricing/ServicePricing';
 import { Link } from 'react-router-dom';
-import {
-  FiGlobe,
-  FiSmartphone,
-  FiTrendingUp,
-  FiLayers,
-  FiMapPin,
-  FiSend,
-  FiCpu
-} from 'react-icons/fi';
 import './Pricing.css';
 
-const getPricingTabIcon = (slug = '') => {
-  const s = slug.toLowerCase();
-  if (s.includes('web')) return <FiGlobe />;
-  if (s.includes('app') || s.includes('mobile')) return <FiSmartphone />;
-  if (s.includes('ad') || s.includes('google') || s.includes('meta')) return <FiTrendingUp />;
-  if (s.includes('design') || s.includes('ui') || s.includes('ux')) return <FiLayers />;
-  if (s.includes('seo') || s.includes('local')) return <FiMapPin />;
-  if (s.includes('marketing')) return <FiSend />;
-  return <FiCpu />;
-};
-
-const DEFAULT_SERVICES_LIST = [
-  { slug: 'website-development', name: 'Website Development' },
-  { slug: 'application-development', name: 'App Development' },
-  { slug: 'google-ads-meta-ads', name: 'Google & Meta Ads' },
-  { slug: 'ui-ux-design', name: 'UI & UX Design' },
-  { slug: 'local-seo', name: 'Local SEO' },
-  { slug: 'digital-marketing', name: 'Digital Marketing' },
-];
+const DEFAULT_SERVICES_LIST = DEFAULT_SERVICE_CATALOG.map((service) => ({
+  slug: service.slug,
+  name: service.title,
+  title: service.title,
+  category: service.category,
+}));
 
 const Pricing = () => {
   const [selectedSlug, setSelectedSlug] = useState('website-development');
@@ -40,31 +20,53 @@ const Pricing = () => {
   const [dynamicServicesMap, setDynamicServicesMap] = useState({});
   const [activeFaq, setActiveFaq] = useState(0);
 
-  useEffect(() => {
-    let isMounted = true;
-    getServicesApi().then((res) => {
-      if (isMounted && res && res.success && Array.isArray(res.services) && res.services.length > 0) {
-        const list = res.services.map((s) => ({
-          slug: s.slug,
-          name: s.title,
-          icon: s.icon || '⚡',
-        }));
-        setServicesList(list);
+  const loadServices = useCallback(() => {
+    return getServicesApi()
+      .then((res) => {
+        if (res && res.success && Array.isArray(res.services) && res.services.length > 0) {
+          const activeServices = res.services.filter((s) => s?.isActive !== false);
+          if (activeServices.length === 0) return;
 
-        const map = {};
-        res.services.forEach((s) => {
-          map[s.slug] = s;
-        });
-        setDynamicServicesMap(map);
-      }
-    }).catch((err) => console.warn('Pricing services fetch error:', err));
+          const list = activeServices.map((s) => ({
+            slug: s.slug,
+            name: s.title,
+            title: s.title,
+            category: s.category,
+            icon: s.icon || '⚡',
+          }));
+          setServicesList(list);
 
-    return () => {
-      isMounted = false;
-    };
+          const map = {};
+          activeServices.forEach((s) => {
+            map[s.slug] = s;
+          });
+          setDynamicServicesMap(map);
+
+          setSelectedSlug((prev) =>
+            list.some((item) => item.slug === prev) ? prev : list[0].slug
+          );
+        }
+      })
+      .catch((err) => console.warn('Pricing services fetch error:', err));
   }, []);
 
-  const currentService = dynamicServicesMap[selectedSlug] || servicesData[selectedSlug] || servicesData['website-development'];
+  useEffect(() => {
+    const timerId = setTimeout(() => {
+      loadServices();
+    }, 0);
+
+    window.addEventListener('gv-catalog-updated', loadServices);
+
+    return () => {
+      clearTimeout(timerId);
+      window.removeEventListener('gv-catalog-updated', loadServices);
+    };
+  }, [loadServices]);
+
+  const currentService =
+    dynamicServicesMap[selectedSlug] ||
+    servicesData[selectedSlug] ||
+    servicesData['website-development'];
 
   const globalFaqs = [
     {
@@ -107,7 +109,9 @@ const Pricing = () => {
                   className={`service-tab-pill ${selectedSlug === svc.slug ? 'tab-pill-active' : ''}`}
                   onClick={() => setSelectedSlug(svc.slug)}
                 >
-                  <span className="tab-pill-icon">{getPricingTabIcon(svc.slug)}</span>
+                  <span className="tab-pill-icon" aria-hidden="true">
+                    {getServiceRowIcon({ slug: svc.slug, title: svc.name })}
+                  </span>
                   <span className="tab-pill-name">{svc.name}</span>
                 </button>
               ))}
@@ -134,7 +138,7 @@ const Pricing = () => {
             <div className="consult-box">
               <h3>Need a tailored estimate?</h3>
               <p>Book a discovery call with our technical leadership to get an exact quote for your project.</p>
-              <Link to="/contact#booking-step-panel" className="consult-btn">Book an Appointment &rarr;</Link>
+              <Link to="/contact#booking-step-panel" className="consult-btn">Book a Call &rarr;</Link>
             </div>
           </div>
 

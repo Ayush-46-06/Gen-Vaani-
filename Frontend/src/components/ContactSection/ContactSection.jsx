@@ -1,5 +1,5 @@
-import React, { useState } from 'react';
-import { submitLeadApi } from '../../services/leadApi';
+import { useState, useEffect, useRef, useCallback } from 'react';
+import { getLeadChallengeApi, submitLeadApi } from '../../services/leadApi';
 import './ContactSection.css';
 
 const ContactSection = () => {
@@ -12,6 +12,60 @@ const ContactSection = () => {
 
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
+  const [honeypot, setHoneypot] = useState('');
+  const [challenge, setChallenge] = useState({ token: '', imageDataUrl: '' });
+  const [verificationAnswer, setVerificationAnswer] = useState('');
+  const [loadingChallenge, setLoadingChallenge] = useState(true);
+  const [challengeError, setChallengeError] = useState('');
+  const formLoadedAtRef = useRef(0);
+
+  const loadVerificationChallenge = useCallback(async () => {
+    setLoadingChallenge(true);
+    setChallengeError('');
+    setVerificationAnswer('');
+    try {
+      const res = await getLeadChallengeApi();
+      if (res && res.success && res.token && res.imageDataUrl) {
+        setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
+      } else {
+        setChallenge({ token: '', imageDataUrl: '' });
+        setChallengeError(res?.message || 'Unable to load verification challenge.');
+      }
+    } catch {
+      setChallenge({ token: '', imageDataUrl: '' });
+      setChallengeError('Unable to reach verification service. Please retry.');
+    } finally {
+      setLoadingChallenge(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    formLoadedAtRef.current = Date.now();
+    let active = true;
+    getLeadChallengeApi()
+      .then((res) => {
+        if (!active) return;
+        if (res && res.success && res.token && res.imageDataUrl) {
+          setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
+          setChallengeError('');
+        } else {
+          setChallenge({ token: '', imageDataUrl: '' });
+          setChallengeError(res?.message || 'Unable to load verification challenge.');
+        }
+      })
+      .catch(() => {
+        if (!active) return;
+        setChallenge({ token: '', imageDataUrl: '' });
+        setChallengeError('Unable to reach verification service. Please retry.');
+      })
+      .finally(() => {
+        if (active) setLoadingChallenge(false);
+      });
+
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const handleChange = (e) => {
     const { name, value } = e.target;
@@ -28,6 +82,22 @@ const ContactSection = () => {
       return;
     }
 
+    if (!challenge.token) {
+      setFeedback({
+        type: 'error',
+        message: 'Human verification check is still loading. Please wait or click refresh.',
+      });
+      return;
+    }
+
+    if (!verificationAnswer.trim()) {
+      setFeedback({
+        type: 'error',
+        message: 'Please enter the human verification answer before sending your message.',
+      });
+      return;
+    }
+
     setIsSubmitting(true);
     setFeedback({ type: '', message: '' });
 
@@ -37,6 +107,10 @@ const ContactSection = () => {
         email: formData.email,
         service: formData.service,
         comments: formData.comments,
+        companyWebsite: honeypot,
+        formLoadedAt: formLoadedAtRef.current,
+        verificationToken: challenge.token,
+        verificationAnswer: verificationAnswer.trim(),
       });
 
       if (res && res.success) {
@@ -50,11 +124,17 @@ const ContactSection = () => {
           service: '',
           comments: '',
         });
+        setHoneypot('');
+        formLoadedAtRef.current = Date.now();
+        loadVerificationChallenge();
       } else {
         setFeedback({
           type: 'error',
           message: res?.message || 'Unable to submit your inquiry. Please try again.',
         });
+        if (res?.refreshChallenge) {
+          loadVerificationChallenge();
+        }
       }
     } catch (err) {
       console.error(err);
@@ -194,6 +274,75 @@ const ContactSection = () => {
                 required
               ></textarea>
             </div>
+
+            {/* Honeypot field invisible to human visitors */}
+            <div className="lead-honeypot-field" aria-hidden="true">
+              <label htmlFor="lead-company-website">Company Website</label>
+              <input
+                id="lead-company-website"
+                name="companyWebsite"
+                type="text"
+                tabIndex={-1}
+                autoComplete="off"
+                value={honeypot}
+                onChange={(e) => setHoneypot(e.target.value)}
+              />
+            </div>
+
+            {/* Human Verification CAPTCHA */}
+            <div className="lead-human-check-box" aria-label="Human verification check">
+              <div className="lead-human-check-info">
+                <span className="lead-human-check-badge" aria-hidden="true">🛡️</span>
+                <div>
+                  <strong className="lead-human-check-title">Human Verification <span>*</span></strong>
+                  <p className="lead-human-check-subtitle">Quick check to prevent spam inquiries</p>
+                </div>
+              </div>
+
+              <div className="lead-human-check-controls">
+                {loadingChallenge ? (
+                  <span className="lead-human-check-loading">Loading check...</span>
+                ) : challenge.imageDataUrl ? (
+                  <img
+                    src={challenge.imageDataUrl}
+                    alt="Visual math verification challenge"
+                    className="lead-human-check-svg"
+                  />
+                ) : (
+                  <button
+                    type="button"
+                    className="lead-human-check-retry"
+                    onClick={loadVerificationChallenge}
+                  >
+                    {challengeError ? 'Retry check' : 'Load check'}
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="lead-human-check-refresh"
+                  onClick={loadVerificationChallenge}
+                  disabled={loadingChallenge}
+                  title="Get a new verification question"
+                  aria-label="Get a new verification question"
+                >
+                  ↻
+                </button>
+
+                <input
+                  type="text"
+                  inputMode="numeric"
+                  maxLength={4}
+                  value={verificationAnswer}
+                  onChange={(e) => setVerificationAnswer(e.target.value)}
+                  placeholder="Answer"
+                  aria-label="Verification calculation answer"
+                  className="lead-human-check-input"
+                  required
+                />
+              </div>
+            </div>
+
             <button 
               type="submit" 
               className="contact-submit-btn" 

@@ -1,4 +1,4 @@
-import React, { useMemo, useState, useEffect, useRef } from 'react';
+import React, { useMemo, useState, useEffect, useRef, useCallback } from 'react';
 import { useLocation } from 'react-router-dom';
 import brandIcon from '../assets/PNG/8.icon Transparent.webp';
 import { submitLeadApi } from '../services/leadApi';
@@ -6,6 +6,7 @@ import {
   bookMeetingApi,
   getBookedSlotsApi,
   getAvailabilityApi,
+  getBookingChallengeApi,
   GENVAANI_MEET_URL,
   GENVAANI_TEAMS_URL,
 } from '../services/meetingApi';
@@ -13,6 +14,11 @@ import {
   COUNTRY_CODES,
   getDefaultCountryForTimezone,
 } from '../data/countryCodes';
+import { validateAndFormatPhone } from '../utils/phoneValidation';
+import {
+  DEFAULT_SERVICE_CATALOG,
+} from '../data/defaultServiceCatalog';
+import { getServicesApi } from '../services/serviceApi';
 import * as CountryFlags from 'country-flag-icons/react/3x2';
 import './Contact.css';
 
@@ -24,15 +30,7 @@ function CountryFlagIcon({ iso, name }) {
   return <FlagSvg className="country-flag-svg" title={name} aria-hidden="true" />;
 }
 
-const SERVICES = [
-  'Website Development',
-  'Application Development',
-  'Google Ads & Meta Ads',
-  'UI & UX Design',
-  'Local SEO',
-  'Digital Marketing',
-  'Custom Enterprise Architecture',
-];
+const DEFAULT_SERVICES = DEFAULT_SERVICE_CATALOG.map((service) => service.title);
 
 const TIMEZONES = [
   { label: 'Australian Eastern Time (AEST / Sydney)', value: 'Australia/Sydney', abbr: 'AEST' },
@@ -220,7 +218,40 @@ export default function Contact() {
   const bookingMainRef = useRef(null);
   const [status, setStatus] = useState('idle'); // idle | loading | confirmed
   const [error, setError] = useState('');
-  const [form, setForm] = useState({ name: '', email: '', phone: '', service: SERVICES[0], notes: '' });
+  const [serviceOptions, setServiceOptions] = useState(DEFAULT_SERVICES);
+  const [form, setForm] = useState({ name: '', email: '', phone: '', service: DEFAULT_SERVICES[0] || 'Website Development', notes: '' });
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadServiceOptions = () => {
+      getServicesApi()
+        .then((res) => {
+          if (!isMounted || !res?.success || !Array.isArray(res.services) || res.services.length === 0) {
+            return;
+          }
+          const titles = res.services
+            .filter((s) => s?.isActive !== false && s?.title)
+            .map((s) => s.title.trim());
+
+          if (titles.length > 0) {
+            setServiceOptions(titles);
+            setForm((prev) =>
+              titles.includes(prev.service) ? prev : { ...prev, service: titles[0] }
+            );
+          }
+        })
+        .catch((err) => console.warn('Contact services fetch error:', err));
+    };
+
+    loadServiceOptions();
+    window.addEventListener('gv-catalog-updated', loadServiceOptions);
+
+    return () => {
+      isMounted = false;
+      window.removeEventListener('gv-catalog-updated', loadServiceOptions);
+    };
+  }, []);
 
   // Country code dropdown state for Phone Number field
   const [selectedCountry, setSelectedCountry] = useState(() => getDefaultCountryForTimezone(timezone));
@@ -229,6 +260,15 @@ export default function Contact() {
   const [countrySearch, setCountrySearch] = useState('');
   const countryDropdownRef = useRef(null);
   const countrySearchInputRef = useRef(null);
+
+  // Bot-protection & phone validation states
+  const [honeypot, setHoneypot] = useState('');
+  const [phoneTouched, setPhoneTouched] = useState(false);
+  const step2OpenedAtRef = useRef(Date.now());
+  const [challenge, setChallenge] = useState({ token: '', imageDataUrl: '' });
+  const [verificationAnswer, setVerificationAnswer] = useState('');
+  const [loadingChallenge, setLoadingChallenge] = useState(false);
+  const [challengeError, setChallengeError] = useState('');
 
   // Availability settings fetched from admin portal
   const [aestSlots, setAestSlots] = useState(DEFAULT_AEST_SLOTS);
@@ -433,6 +473,38 @@ export default function Contact() {
     });
   }, [countrySearch]);
 
+  const phoneCheck = useMemo(() => {
+    if (!form.phone.trim()) return null;
+    return validateAndFormatPhone(form.phone, selectedCountry);
+  }, [form.phone, selectedCountry]);
+
+  const loadVerificationChallenge = useCallback(async () => {
+    setLoadingChallenge(true);
+    setChallengeError('');
+    setVerificationAnswer('');
+    try {
+      const res = await getBookingChallengeApi();
+      if (res && res.success && res.token && res.imageDataUrl) {
+        setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
+      } else {
+        setChallenge({ token: '', imageDataUrl: '' });
+        setChallengeError(res?.message || 'Unable to load verification challenge.');
+      }
+    } catch {
+      setChallenge({ token: '', imageDataUrl: '' });
+      setChallengeError('Unable to reach verification service. Please retry.');
+    } finally {
+      setLoadingChallenge(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (step === 2) {
+      step2OpenedAtRef.current = Date.now();
+      loadVerificationChallenge();
+    }
+  }, [step, loadVerificationChallenge]);
+
   useEffect(() => {
     return () => {
       if (slotTransitionTimerRef.current) {
@@ -488,19 +560,30 @@ export default function Contact() {
     }
 
     const rawPhone = form.phone.trim();
-    const formattedPhone = rawPhone
-      ? rawPhone.startsWith('+')
-        ? rawPhone
-        : `${selectedCountry.dialCode} ${rawPhone}`
-      : '';
-
     if (selectedLocation === 'Phone call' && !rawPhone) {
+      setPhoneTouched(true);
       setError('Please enter your phone number so our senior consultant can call you at your scheduled time.');
       return;
     }
 
-    if (rawPhone && rawPhone.replace(/\D/g, '').length < 6) {
-      setError('Please enter a valid phone number (at least 6 digits).');
+    if (rawPhone) {
+      const validation = validateAndFormatPhone(rawPhone, selectedCountry);
+      if (!validation.valid) {
+        setPhoneTouched(true);
+        setError(validation.error);
+        return;
+      }
+    }
+
+    const formattedPhone = phoneCheck?.valid ? phoneCheck.normalized : '';
+
+    if (!challenge.token) {
+      setError('Human verification challenge is still loading. Please wait a moment or click refresh.');
+      return;
+    }
+
+    if (!verificationAnswer.trim()) {
+      setError('Please enter the verification answer below before confirming your booking.');
       return;
     }
 
@@ -515,6 +598,7 @@ export default function Contact() {
         name: form.name.trim(),
         email: form.email.trim(),
         phone: formattedPhone,
+        countryDialCode: selectedCountry.dialCode,
         service: form.service,
         date: formattedDate,
         dateKey: dateKey,
@@ -524,6 +608,10 @@ export default function Contact() {
         aestDateKey: dateKey,
         location: selectedLocation,
         notes: form.notes,
+        companyWebsite: honeypot,
+        formLoadedAt: step2OpenedAtRef.current,
+        verificationToken: challenge.token,
+        verificationAnswer: verificationAnswer.trim(),
       });
 
       if (res && res.success) {
@@ -552,6 +640,9 @@ export default function Contact() {
       } else {
         setStatus('idle');
         setError(res?.message || 'This time slot was just booked by another client. Please select another available time.');
+        if (res?.refreshChallenge) {
+          loadVerificationChallenge();
+        }
         // Refresh latest booked slots
         const latest = await getBookedSlotsApi(dateKey);
         if (latest && latest.bookedSlots) {
@@ -572,7 +663,11 @@ export default function Contact() {
     setSelectedTime('');
     setSelectedAestTime('');
     setError('');
-    setForm({ name: '', email: '', phone: '', service: SERVICES[0], notes: '' });
+    setPhoneTouched(false);
+    setHoneypot('');
+    setVerificationAnswer('');
+    setChallenge({ token: '', imageDataUrl: '' });
+    setForm({ name: '', email: '', phone: '', service: serviceOptions[0] || DEFAULT_SERVICES[0], notes: '' });
   };
 
   const activeMeetUrl = confirmedMeeting?.meetUrl || availabilityConfig?.googleMeetUrl || GENVAANI_MEET_URL;
@@ -786,10 +881,10 @@ export default function Contact() {
                     <small>Email</small>
                     <b>{form.email}</b>
                   </div>
-                  {form.phone && (
+                  {(confirmedMeeting?.phone || form.phone) && (
                     <div>
                       <small>Phone Number</small>
-                      <b>{form.phone}</b>
+                      <b>{confirmedMeeting?.phone || phoneCheck?.normalized || form.phone}</b>
                     </div>
                   )}
                 </div>
@@ -1119,6 +1214,16 @@ export default function Contact() {
                   </>
                 ) : (
                   <form className="attendee-form" onSubmit={submitBookingRequest}>
+                    <input
+                      type="text"
+                      name="companyWebsite"
+                      value={honeypot}
+                      onChange={(e) => setHoneypot(e.target.value)}
+                      className="booking-honeypot"
+                      tabIndex={-1}
+                      autoComplete="off"
+                      aria-hidden="true"
+                    />
                     <div className="selected-appointment-banner">
                       <span className="appointment-banner-icon">✓</span>
                       <div>
@@ -1190,7 +1295,19 @@ export default function Contact() {
                           Phone Number {selectedLocation === 'Phone call' ? <i>*</i> : <small>Optional</small>}
                         </label>
                         <div className="phone-input-wrapper" ref={countryDropdownRef}>
-                          <div className={`phone-input-group ${countryDropdownOpen ? 'is-open' : ''}`}>
+                          <div
+                            className={`phone-input-group ${countryDropdownOpen ? 'is-open' : ''} ${
+                              form.phone.trim() && phoneCheck
+                                ? phoneCheck.valid
+                                  ? 'is-valid'
+                                  : phoneTouched
+                                    ? 'is-invalid'
+                                    : ''
+                                : phoneTouched && selectedLocation === 'Phone call'
+                                  ? 'is-invalid'
+                                  : ''
+                            }`}
+                          >
                             <button
                               type="button"
                               className="country-code-trigger"
@@ -1215,11 +1332,36 @@ export default function Contact() {
                               type="tel"
                               value={form.phone}
                               onChange={updateForm}
-                              placeholder="Phone number"
+                              onBlur={() => setPhoneTouched(true)}
+                              placeholder={
+                                selectedCountry.dialCode === '+61'
+                                  ? 'e.g. 0412 345 678 or 02 6123 4567'
+                                  : 'Phone number with area code'
+                              }
                               autoComplete="tel-national"
                               required={selectedLocation === 'Phone call'}
                             />
                           </div>
+
+                          {form.phone.trim() && phoneCheck ? (
+                            phoneCheck.valid ? (
+                              <p className="phone-field-hint is-valid">
+                                ✓ Verified format: {phoneCheck.normalized} ({phoneCheck.type})
+                              </p>
+                            ) : phoneTouched ? (
+                              <p className="phone-field-hint is-error">{phoneCheck.error}</p>
+                            ) : null
+                          ) : phoneTouched && selectedLocation === 'Phone call' ? (
+                            <p className="phone-field-hint is-error">
+                              Phone number is required for Phone call consultations.
+                            </p>
+                          ) : (
+                            <p className="phone-field-hint">
+                              {selectedCountry.dialCode === '+61'
+                                ? 'Australian mobile (04XX XXX XXX) or landline (02/03/07/08 XXXX XXXX)'
+                                : `International format for ${selectedCountry.name} (${selectedCountry.dialCode})`}
+                            </p>
+                          )}
 
                           {countryDropdownOpen && (
                             <div className="country-code-dropdown" role="listbox" aria-label="Select country calling code">
@@ -1273,8 +1415,8 @@ export default function Contact() {
                       <label className="form-field">
                         <span>What can we help with?</span>
                         <select name="service" value={form.service} onChange={updateForm}>
-                          {SERVICES.map((service) => (
-                            <option key={service}>{service}</option>
+                          {serviceOptions.map((service) => (
+                            <option key={service} value={service}>{service}</option>
                           ))}
                         </select>
                       </label>
@@ -1289,6 +1431,61 @@ export default function Contact() {
                           placeholder="Please share anything that will help prepare for our meeting..."
                         />
                       </label>
+
+                      <div className="form-field field-full">
+                        <div className="human-check-box" aria-label="Human verification check">
+                          <div className="human-check-info">
+                            <span className="human-check-badge" aria-hidden="true">🛡️</span>
+                            <div>
+                              <strong className="human-check-title">Human Verification <i>*</i></strong>
+                              <p className="human-check-subtitle">Quick check to prevent automated spam bookings</p>
+                            </div>
+                          </div>
+
+                          <div className="human-check-controls">
+                            {loadingChallenge ? (
+                              <span className="human-check-loading">Loading check...</span>
+                            ) : challenge.imageDataUrl ? (
+                              <img
+                                src={challenge.imageDataUrl}
+                                alt="Visual math verification challenge"
+                                className="human-check-svg"
+                              />
+                            ) : (
+                              <button
+                                type="button"
+                                className="human-check-retry"
+                                onClick={loadVerificationChallenge}
+                              >
+                                {challengeError ? 'Retry check' : 'Load check'}
+                              </button>
+                            )}
+
+                            <button
+                              type="button"
+                              className="human-check-refresh"
+                              onClick={loadVerificationChallenge}
+                              disabled={loadingChallenge}
+                              title="Get a new verification question"
+                              aria-label="Get a new verification question"
+                            >
+                              ↻
+                            </button>
+
+                            <input
+                              type="text"
+                              inputMode="numeric"
+                              maxLength={4}
+                              value={verificationAnswer}
+                              onChange={(e) => setVerificationAnswer(e.target.value)}
+                              placeholder="Answer"
+                              aria-label="Verification calculation answer"
+                              className="human-check-input"
+                              required
+                            />
+                          </div>
+                        </div>
+                      </div>
                     </div>
 
                     {error && <p className="booking-error" role="alert">{error}</p>}

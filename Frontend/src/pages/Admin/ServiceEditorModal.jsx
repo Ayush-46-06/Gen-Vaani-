@@ -18,7 +18,7 @@ import { createServiceApi, updateServiceApi } from '../../services/serviceApi';
 const DEFAULT_EMPTY_SERVICE = {
   title: '',
   slug: '',
-  category: 'Development & Digital Products',
+  category: 'Development & Technology',
   titleLine1: '',
   titleLine2: '',
   subtitle: '',
@@ -106,7 +106,7 @@ export default function ServiceEditorModal({ isOpen, onClose, service, onSaved, 
   const [techInput, setTechInput] = useState('');
 
   useEffect(() => {
-    const defaultCatName = categories.length > 0 ? categories[0].name : 'Development & Digital Products';
+    const defaultCatName = categories.length > 0 ? categories[0].name : 'Development & Technology';
     if (service) {
       setFormData({
         ...DEFAULT_EMPTY_SERVICE,
@@ -447,8 +447,9 @@ export default function ServiceEditorModal({ isOpen, onClose, service, onSaved, 
                     ) : (
                       <>
                         <option value="Design & Creative">Design & Creative</option>
-                        <option value="Development & Digital Products">Development & Digital Products</option>
-                        <option value="Marketing & Growth">Marketing & Growth</option>
+                        <option value="Development & Technology">Development & Technology</option>
+                        <option value="Digital Marketing">Digital Marketing</option>
+                        <option value="Business IT Solutions">Business IT Solutions</option>
                       </>
                     )}
                   </select>

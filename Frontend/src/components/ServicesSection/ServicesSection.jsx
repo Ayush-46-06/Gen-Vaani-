@@ -1,109 +1,59 @@
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import { Link } from 'react-router-dom';
-import {
-  FiGlobe,
-  FiSmartphone,
-  FiTrendingUp,
-  FiLayers,
-  FiMapPin,
-  FiSend,
-  FiArrowUpRight,
-  FiCpu
-} from 'react-icons/fi';
+import { FiChevronRight, FiArrowRight } from 'react-icons/fi';
 import { getServicesApi } from '../../services/serviceApi';
+import { getCategoriesApi, DEFAULT_CATEGORIES } from '../../services/categoryApi';
+import {
+  DEFAULT_SERVICE_CATALOG,
+  groupServicesIntoCategories,
+} from '../../data/defaultServiceCatalog';
+import { getCategoryVisualMeta, getServiceRowIcon } from '../../utils/serviceMenuMeta';
 import './ServicesSection.css';
 
-const getServiceVectorIcon = (service) => {
-  const slug = (service.slug || '').toLowerCase();
-  const title = (service.title || '').toLowerCase();
-  const iconStr = (service.icon || '').toLowerCase();
-
-  if (slug.includes('web') || title.includes('website') || iconStr === '🌐') return <FiGlobe />;
-  if (slug.includes('app') || title.includes('application') || title.includes('mobile') || iconStr === '📱') return <FiSmartphone />;
-  if (slug.includes('ad') || title.includes('meta') || title.includes('google') || iconStr === '📈') return <FiTrendingUp />;
-  if (slug.includes('design') || slug.includes('ui') || slug.includes('ux') || iconStr === '🎨') return <FiLayers />;
-  if (slug.includes('seo') || slug.includes('local') || iconStr === '📍') return <FiMapPin />;
-  if (slug.includes('marketing') || title.includes('digital') || iconStr === '🚀') return <FiSend />;
-  return <FiCpu />;
-};
-
-const getServiceCategory = (service) => {
-  const slug = (service.slug || '').toLowerCase();
-  if (slug.includes('web')) return 'Web Engineering';
-  if (slug.includes('app')) return 'Mobile Applications';
-  if (slug.includes('ad')) return 'Performance Marketing';
-  if (slug.includes('design') || slug.includes('ui') || slug.includes('ux')) return 'UI/UX & Product';
-  if (slug.includes('seo') || slug.includes('local')) return 'Local Search & Maps';
-  if (slug.includes('marketing')) return 'Growth & Strategy';
-  return 'Enterprise Core';
-};
-
-const DEFAULT_SERVICES = [
-  {
-    id: 1,
-    slug: 'website-development',
-    title: 'Website Development',
-    description: 'Custom, responsive, and high-performance websites built to scale and drive conversions for your business.',
-    heroImage: 'https://images.unsplash.com/photo-1498050108023-c5249f4df085?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['React', 'Next.js', 'PostgreSQL'],
-  },
-  {
-    id: 2,
-    slug: 'application-development',
-    title: 'Application Development',
-    description: 'Robust mobile and web applications designed with user-centric functionality and seamless digital experiences.',
-    heroImage: 'https://images.unsplash.com/photo-1551650975-87deedd944c3?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['React Native', 'Flutter', 'Node.js'],
-  },
-  {
-    id: 3,
-    slug: 'google-ads-meta-ads',
-    title: 'Google Ads & Meta Ads',
-    description: 'Data-driven advertising campaigns that maximize your ROI and put your brand in front of the right audience.',
-    heroImage: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['Google Ads', 'Meta CAPI', 'GA4'],
-  },
-  {
-    id: 4,
-    slug: 'ui-ux-design',
-    title: 'UI and UX Design',
-    description: 'Intuitive, beautiful, and engaging interfaces that solve real user problems and elevate your brand identity.',
-    heroImage: 'https://images.unsplash.com/photo-1581291518857-4e27b48ff24e?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['Figma', 'Design System', 'Prototypes'],
-  },
-  {
-    id: 5,
-    slug: 'local-seo',
-    title: 'Local SEO & Business Profile',
-    description: 'Dominate local search rankings and optimize your business profile to attract more high-intent customers.',
-    heroImage: 'https://images.unsplash.com/photo-1526778548025-fa2f459cd5c1?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['GBP Audit', 'NAP Network', 'Geo-Grid'],
-  },
-  {
-    id: 6,
-    slug: 'digital-marketing',
-    title: 'Digital Marketing',
-    description: 'Comprehensive marketing strategies combining content, social, and SEO to accelerate your digital growth.',
-    heroImage: 'https://images.unsplash.com/photo-1557804506-669a67965ba0?q=80&w=1400&auto=format&fit=crop',
-    techStack: ['SEO Retainer', 'Content Engine', 'Attribution'],
-  },
-];
-
 const ServicesSection = () => {
-  const [services, setServices] = useState(DEFAULT_SERVICES);
+  const [categories, setCategories] = useState(DEFAULT_CATEGORIES);
+  const [services, setServices] = useState(DEFAULT_SERVICE_CATALOG);
 
   useEffect(() => {
     let isMounted = true;
-    getServicesApi().then((res) => {
-      if (isMounted && res && res.success && Array.isArray(res.services) && res.services.length > 0) {
-        setServices(res.services);
-      }
-    }).catch((err) => console.warn('ServicesSection fetch error:', err));
+
+    const loadCatalog = () => {
+      Promise.all([getCategoriesApi(), getServicesApi()])
+        .then(([categoryRes, serviceRes]) => {
+          if (!isMounted) return;
+
+          if (
+            categoryRes?.success &&
+            Array.isArray(categoryRes.categories) &&
+            categoryRes.categories.length > 0
+          ) {
+            setCategories(categoryRes.categories);
+          }
+
+          if (
+            serviceRes?.success &&
+            Array.isArray(serviceRes.services) &&
+            serviceRes.services.length > 0
+          ) {
+            setServices(serviceRes.services);
+          }
+        })
+        .catch((err) => console.warn('ServicesSection fetch error:', err));
+    };
+
+    loadCatalog();
+    window.addEventListener('gv-catalog-updated', loadCatalog);
 
     return () => {
       isMounted = false;
+      window.removeEventListener('gv-catalog-updated', loadCatalog);
     };
   }, []);
+
+  const serviceColumns = useMemo(
+    () => groupServicesIntoCategories(categories, services),
+    [categories, services]
+  );
 
   return (
     <section className="services-section" id="services">
@@ -116,79 +66,93 @@ const ServicesSection = () => {
 
       <div className="services-container">
         <div className="services-header">
-          <span className="services-subtitle"> PRODUCTION CAPABILITIES</span>
+          <span className="services-subtitle">OUR SERVICES</span>
           <h2 className="services-title">
-            Services That Fit<br />
-            <span className="text-accent">Your Needs</span>
+            Services That Fit <span className="text-accent">Your Needs</span>
           </h2>
+          <p className="services-lead">
+            End-to-end digital solutions to design, build, grow, and support your business across Australia.
+          </p>
         </div>
 
-        <div className="services-grid">
-          {services.map((service) => {
-            const serviceHeroImage =
-              service.heroImage ||
-              'https://images.unsplash.com/photo-1498050108023-c5249f4df085?q=80&w=1400&auto=format&fit=crop';
-
-            const displayTags =
-              service.techStack && service.techStack.length > 0
-                ? service.techStack.slice(0, 3)
-                : ['High Performance', 'Enterprise SLA', 'Modern Stack'];
+        <div className="services-categories-grid">
+          {serviceColumns.map((column) => {
+            const meta = getCategoryVisualMeta(column);
+            const anchorSlug = (column.slug || column.name || '')
+              .toLowerCase()
+              .trim()
+              .replace(/[^a-z0-9]+/g, '-')
+              .replace(/^-|-$/g, '');
 
             return (
-              <div className="service-card" key={service._id || service.id || service.slug}>
-                {/* Image Banner Header */}
-                <div className="service-image-wrapper">
+              <article
+                className="srv-category-card"
+                id={anchorSlug ? `service-category-${anchorSlug}` : undefined}
+                key={column.id}
+              >
+                {/* Illustrated 3D Dark-Navy Header Banner */}
+                <div className="srv-card-banner" aria-hidden="true">
                   <img
-                    src={serviceHeroImage}
-                    alt={service.title}
-                    className="service-card-img"
+                    src={meta.bannerImage}
+                    alt=""
+                    className="srv-card-banner-img"
                     loading="lazy"
                   />
-                  <div className="service-image-overlay" />
-
-                  {/* Sleek Floating Frosted Glass Category Chip with Vector Icon */}
-                  <div className="service-card-glass-pill">
-                    <span className="glass-pill-icon">
-                      {getServiceVectorIcon(service)}
-                    </span>
-                    <span className="glass-pill-text">
-                      {getServiceCategory(service)}
-                    </span>
-                  </div>
-
-                  {/* Subtle live indicator badge */}
-                  <div className="service-card-live-dot" title="Active Agency Capability">
-                    <span className="live-dot-glow" />
-                  </div>
                 </div>
 
-                {/* Card Content Body */}
-                <div className="service-content">
-                  <h3 className="service-card-title">{service.title}</h3>
-                  <p className="service-card-desc">{service.description}</p>
-
-                  {/* Micro Tech Tags */}
-                  <div className="service-card-pills-row">
-                    {displayTags.map((tag, idx) => (
-                      <span key={idx} className="service-mini-pill">
-                        {tag}
+                {/* Elevated White Body */}
+                <div className="srv-card-body">
+                  {/* Category Header */}
+                  <div className="srv-cat-header">
+                    <span className="srv-cat-header-left">
+                      <span className={`srv-cat-badge ${meta.badgeClass}`} aria-hidden="true">
+                        {meta.icon}
                       </span>
-                    ))}
+                      <span className="srv-cat-title">{column.name}</span>
+                    </span>
                   </div>
 
-                  {/* Interactive Action Footer */}
-                  <div className="service-card-action-bar">
-                    <Link to={`/services/${service.slug}`} className="service-card-action-btn">
-                      <span>Explore Solution</span>
-                      <span className="action-arrow-box">
-                        <FiArrowUpRight />
-                      </span>
-                    </Link>
+                  {/* Individual Service Links (Always open on all viewports) */}
+                  <div className="srv-links-list">
+                    {column.services.length > 0 ? (
+                      column.services.map((service, idx) => (
+                        <Link
+                          key={service._id || service.id || service.slug || idx}
+                          to={`/services/${service.slug}`}
+                          className="srv-link-row"
+                        >
+                          <span className="srv-link-left">
+                            <span className="srv-link-icon" aria-hidden="true">
+                              {getServiceRowIcon(service)}
+                            </span>
+                            <span className="srv-link-name">{service.title}</span>
+                          </span>
+                          <FiChevronRight className="srv-link-arrow" aria-hidden="true" />
+                        </Link>
+                      ))
+                    ) : (
+                      <span className="srv-empty-note">Services coming soon</span>
+                    )}
                   </div>
+
+                  {meta.tagline && (
+                    <p className="srv-cat-tagline">{meta.tagline}</p>
+                  )}
                 </div>
-              </div>
+              </article>
             );
           })}
+        </div>
+
+        <div className="services-bottom-cta">
+          <Link to="/pricing" className="services-pricing-link">
+            <span>Compare Packages &amp; Pricing</span>
+            <FiArrowRight aria-hidden="true" />
+          </Link>
+          <Link to="/contact#booking-step-panel" className="services-call-link">
+            <span>Book a Call</span>
+            <FiArrowRight aria-hidden="true" />
+          </Link>
         </div>
       </div>
     </section>

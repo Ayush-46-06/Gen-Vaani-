@@ -7,6 +7,8 @@ import {
   processDueMeetingReminders,
 } from '../services/meetingReminderService.js';
 import { computeMeetingScheduledAt } from '../utils/meetingTime.js';
+import { validateBookingPhone } from '../utils/phoneValidation.js';
+import { createBookingChallenge, verifyBookingChallenge } from '../utils/bookingChallenge.js';
 import XLSX from 'xlsx';
 
 export const GOOGLE_MEET_URLS = [
@@ -197,6 +199,32 @@ export const updateAvailability = async (req, res) => {
  * @route   POST /api/meetings
  * @access  Public
  */
+/**
+ * @desc    Issue a short-lived signed visual human-verification challenge
+ * @route   GET /api/meetings/verify-challenge
+ * @access  Public
+ */
+export const getBookingChallenge = (req, res) => {
+  try {
+    const challenge = createBookingChallenge();
+    return res.status(200).json({
+      success: true,
+      ...challenge,
+    });
+  } catch (error) {
+    console.error('Error generating verification challenge:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate human verification challenge.',
+    });
+  }
+};
+
+/**
+ * @desc    Create a new scheduled meeting (Visitor Booking)
+ * @route   POST /api/meetings
+ * @access  Public
+ */
 export const createMeeting = async (req, res) => {
   try {
     const {
@@ -204,6 +232,7 @@ export const createMeeting = async (req, res) => {
       name,
       email,
       phone,
+      countryDialCode,
       service,
       date,
       dateKey,
@@ -213,7 +242,40 @@ export const createMeeting = async (req, res) => {
       location,
       aestTime,
       aestDateKey,
+      companyWebsite,
+      website,
+      formLoadedAt,
+      verificationToken,
+      verificationAnswer,
     } = req.body;
+
+    // 0. Lightweight Bot Protection: Honeypot, timing & server-signed challenge verification
+    if (String(companyWebsite || website || '').trim().length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Unable to process request. Please reload the page and try again.',
+      });
+    }
+
+    if (formLoadedAt !== undefined && formLoadedAt !== null) {
+      const loadedAtMs = Number(formLoadedAt);
+      const elapsedMs = Date.now() - loadedAtMs;
+      if (Number.isFinite(loadedAtMs) && elapsedMs >= 0 && elapsedMs < 2000) {
+        return res.status(400).json({
+          success: false,
+          message: 'Form submitted too quickly. Please review your details and submit again.',
+        });
+      }
+    }
+
+    const challengeCheck = verifyBookingChallenge(verificationToken, verificationAnswer);
+    if (!challengeCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        refreshChallenge: true,
+        message: challengeCheck.error,
+      });
+    }
 
     const finalName = clientName || name;
     const finalLocation = ['Google Meet', 'Microsoft Teams', 'Phone call'].includes(location)
@@ -228,14 +290,6 @@ export const createMeeting = async (req, res) => {
       });
     }
 
-    // Phone is required if location is 'Phone call'
-    if (finalLocation === 'Phone call' && (!phone || !phone.trim())) {
-      return res.status(400).json({
-        success: false,
-        message: 'Phone number is required when selecting Phone call consultation so our team can reach you.',
-      });
-    }
-
     // 2. Validate email format
     const emailRegex = /\S+@\S+\.\S+/;
     if (!emailRegex.test(email)) {
@@ -245,7 +299,47 @@ export const createMeeting = async (req, res) => {
       });
     }
 
-    // 3. Check for slot collision: check both client local slot and canonical AEST slot
+    // 3. Validate & normalize phone number (Australian standard + international E.164)
+    const rawPhone = String(phone || '').trim();
+    if (finalLocation === 'Phone call' && !rawPhone) {
+      return res.status(400).json({
+        success: false,
+        message: 'Phone number is required when selecting Phone call consultation so our team can reach you.',
+      });
+    }
+
+    let normalizedPhone = '';
+    if (rawPhone) {
+      const phoneValidation = validateBookingPhone(rawPhone, countryDialCode || '+61');
+      if (!phoneValidation.valid) {
+        return res.status(400).json({
+          success: false,
+          message: phoneValidation.error,
+        });
+      }
+      normalizedPhone = phoneValidation.normalized;
+    }
+
+    // 4. Prevent duplicate active bookings by the same email or phone on the same day
+    const normalizedEmail = email.toLowerCase().trim();
+    const duplicateIdentityChecks = [{ email: normalizedEmail }];
+    if (normalizedPhone) {
+      duplicateIdentityChecks.push({ phone: normalizedPhone });
+    }
+    const existingIdentityBooking = await Meeting.findOne({
+      dateKey: dateKey.trim(),
+      status: 'confirmed',
+      $or: duplicateIdentityChecks,
+    });
+
+    if (existingIdentityBooking) {
+      return res.status(429).json({
+        success: false,
+        message: `You already have a confirmed consultation on ${date}. Need to reschedule? Email hello@genvaani.com.au.`,
+      });
+    }
+
+    // 5. Check for slot collision: check both client local slot and canonical AEST slot
     const collisionOr = [
       { dateKey: dateKey.trim(), time: time.trim() },
     ];
@@ -308,8 +402,8 @@ export const createMeeting = async (req, res) => {
     // 6. Create new meeting
     const meeting = await Meeting.create({
       clientName: finalName.trim(),
-      email: email.toLowerCase().trim(),
-      phone: phone ? phone.trim() : '',
+      email: normalizedEmail,
+      phone: normalizedPhone,
       company,
       service: service.trim(),
       date: date.trim(),
@@ -329,8 +423,8 @@ export const createMeeting = async (req, res) => {
     try {
       await Lead.create({
         name: finalName.trim(),
-        email: email.toLowerCase().trim(),
-        phone: phone ? phone.trim() : '',
+        email: normalizedEmail,
+        phone: normalizedPhone,
         company,
         service: service.trim(),
         message: `Scheduled ${finalLocation} consultation for ${date} at ${time} (${meeting.aestTime} AEST). ${notes ? `Notes: ${notes}` : ''}`,

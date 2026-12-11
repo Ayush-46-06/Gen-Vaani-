@@ -1,120 +1,17 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useLocation, useNavigate } from 'react-router-dom';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { getServicesApi } from '../services/serviceApi';
 import {
   getCategoriesApi,
   DEFAULT_CATEGORIES,
 } from '../services/categoryApi';
 import {
-  getCategoryVisualMeta,
-  getServiceRowIcon,
-} from '../utils/serviceMenuMeta';
+  DEFAULT_SERVICE_CATALOG,
+  groupServicesIntoCategories,
+} from '../data/defaultServiceCatalog';
 
 import './Navbar.css';
 import logo from '../assets/PNG/genvaani-navbar-logo-clean.webp';
-
-const DEFAULT_SERVICES = [
-  // Column 1: Design & Creative
-  {
-    slug: 'ui-ux-design',
-    title: 'UI & UX Design',
-    category: 'Design & Creative',
-    description: 'Beautiful and engaging interfaces that solve real user problems.',
-  },
-  {
-    slug: 'branding-identity',
-    title: 'Branding & Identity',
-    category: 'Design & Creative',
-    description: 'Logo systems, brand books, typography and visual identity.',
-  },
-  {
-    slug: 'creative-design',
-    title: 'Creative Design & Media',
-    category: 'Design & Creative',
-    description: 'Creative graphics, illustrations and marketing visuals.',
-  },
-  {
-    slug: 'website-design',
-    title: 'Website Design',
-    category: 'Design & Creative',
-    description: 'Conversion-focused, modern website design tailored to your brand.',
-  },
-  // Column 2: Development & Technology
-  {
-    slug: 'website-development',
-    title: 'Website Development',
-    category: 'Development & Technology',
-    description: 'High-performance websites built to grow your business.',
-  },
-  {
-    slug: 'application-development',
-    title: 'Application Development',
-    category: 'Development & Technology',
-    description: 'Modern web and mobile applications for your customers.',
-  },
-  {
-    slug: 'custom-software',
-    title: 'Custom Software & APIs',
-    category: 'Development & Technology',
-    description: 'Scalable software, APIs and intelligent integrations.',
-  },
-  // Column 3: Digital Marketing
-  {
-    slug: 'digital-marketing',
-    title: 'Digital Marketing',
-    category: 'Digital Marketing',
-    description: 'Content, social media and growth strategies for your brand.',
-  },
-  {
-    slug: 'google-ads-meta-ads',
-    title: 'Google & Meta Ads',
-    category: 'Digital Marketing',
-    description: 'Performance campaigns designed to maximize your ROI.',
-  },
-  {
-    slug: 'local-seo',
-    title: 'Local SEO & Google Business',
-    category: 'Digital Marketing',
-    description: 'Improve your local search rankings and Google Business visibility.',
-  },
-  {
-    slug: 'social-media-management',
-    title: 'Social Media Management',
-    category: 'Digital Marketing',
-    description: 'Consistent content creation, scheduling, and community growth.',
-  },
-  {
-    slug: 'email-marketing',
-    title: 'Email Marketing',
-    category: 'Digital Marketing',
-    description: 'Automated email campaigns, newsletters, and retention funnels.',
-  },
-  // Column 4: Business IT Solutions
-  {
-    slug: 'general-it-support',
-    title: 'General IT Support',
-    category: 'Business IT Solutions',
-    description: 'Reliable day-to-day IT helpdesk, troubleshooting, and device care.',
-  },
-  {
-    slug: 'microsoft-365-setup',
-    title: 'Microsoft 365 Setup',
-    category: 'Business IT Solutions',
-    description: 'Seamless Microsoft 365 deployment, Teams, SharePoint, and security.',
-  },
-  {
-    slug: 'google-workspace-setup',
-    title: 'Google Workspace Setup',
-    category: 'Business IT Solutions',
-    description: 'Complete Google Workspace migration, Drive, Meet, and admin setup.',
-  },
-  {
-    slug: 'business-email-solutions',
-    title: 'Business Email Solutions',
-    category: 'Business IT Solutions',
-    description: 'Custom domain business email with SPF, DKIM, and DMARC protection.',
-  },
-];
 
 const ArrowIcon = ({ className = '' }) => (
   <svg
@@ -138,6 +35,114 @@ const ChevronIcon = ({ className = '' }) => (
   </svg>
 );
 
+const getCategoryMeta = (column) => {
+  const name = String(column?.name || '').toLowerCase();
+
+  if (
+    name.includes('design') ||
+    name.includes('creative') ||
+    name.includes('brand')
+  ) {
+    return {
+      tagline: column.tagline || 'Build memorable brands and experiences.',
+      badgeClass: 'badge-purple',
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <path d="M17 3a2.828 2.828 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5L17 3z" />
+        </svg>
+      ),
+    };
+  }
+
+  if (
+    name.includes('dev') ||
+    name.includes('tech') ||
+    name.includes('product') ||
+    name.includes('software')
+  ) {
+    return {
+      tagline: column.tagline || 'Build powerful digital solutions.',
+      badgeClass: 'badge-blue',
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="16 18 22 12 16 6" />
+          <polyline points="8 6 2 12 8 18" />
+        </svg>
+      ),
+    };
+  }
+
+  if (
+    name.includes('marketing') ||
+    name.includes('growth') ||
+    name.includes('ads') ||
+    name.includes('seo')
+  ) {
+    return {
+      tagline: column.tagline || 'Reach audiences and drive growth.',
+      badgeClass: 'badge-green',
+      icon: (
+        <svg
+          viewBox="0 0 24 24"
+          width="18"
+          height="18"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth="2"
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          aria-hidden="true"
+        >
+          <polyline points="23 6 13.5 15.5 8.5 10.5 1 18" />
+          <polyline points="17 6 23 6 23 12" />
+        </svg>
+      ),
+    };
+  }
+
+  return {
+    tagline: column.tagline || 'Keep your business connected and productive.',
+    badgeClass: 'badge-violet',
+    icon: (
+      <svg
+        viewBox="0 0 24 24"
+        width="18"
+        height="18"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+        <line x1="8" y1="21" x2="16" y2="21" />
+        <line x1="12" y1="17" x2="12" y2="21" />
+      </svg>
+    ),
+  };
+};
+
 const Navbar = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -146,6 +151,16 @@ const Navbar = () => {
   const [servicesOpen, setServicesOpen] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
   const [mobileServicesOpen, setMobileServicesOpen] = useState(false);
+  const [openMobileCategoryId, setOpenMobileCategoryId] = useState(null);
+  const [prevPathname, setPrevPathname] = useState(location.pathname);
+
+  if (location.pathname !== prevPathname) {
+    setPrevPathname(location.pathname);
+    setServicesOpen(false);
+    setMobileOpen(false);
+    setMobileServicesOpen(false);
+    setOpenMobileCategoryId(null);
+  }
 
   const navbarRef = useRef(null);
   const mobileMenuRef = useRef(null);
@@ -157,7 +172,7 @@ const Navbar = () => {
     DEFAULT_CATEGORIES || []
   );
 
-  const [services, setServices] = useState(DEFAULT_SERVICES);
+  const [services, setServices] = useState(DEFAULT_SERVICE_CATALOG);
 
   // Scroll detection
   useEffect(() => {
@@ -244,13 +259,6 @@ const Navbar = () => {
     };
   }, []);
 
-  // Close menus on navigation
-  useEffect(() => {
-    setServicesOpen(false);
-    setMobileOpen(false);
-    setMobileServicesOpen(false);
-  }, [location.pathname]);
-
   // Close menus when clicking outside the navbar and mobile drawer
   useEffect(() => {
     const handleClickOutside = (event) => {
@@ -260,6 +268,7 @@ const Navbar = () => {
         setServicesOpen(false);
         setMobileOpen(false);
         setMobileServicesOpen(false);
+        setOpenMobileCategoryId(null);
       }
     };
 
@@ -272,12 +281,9 @@ const Navbar = () => {
     };
   }, []);
 
-  // Prevent background scrolling on mobile & reset nested services dropdown when menu closes
+  // Prevent background scrolling on mobile
   useEffect(() => {
     document.body.style.overflow = mobileOpen ? 'hidden' : '';
-    if (!mobileOpen) {
-      setMobileServicesOpen(false);
-    }
 
     return () => {
       document.body.style.overflow = '';
@@ -291,6 +297,7 @@ const Navbar = () => {
         setServicesOpen(false);
         setMobileOpen(false);
         setMobileServicesOpen(false);
+        setOpenMobileCategoryId(null);
       }
     };
 
@@ -302,119 +309,33 @@ const Navbar = () => {
   }, []);
 
   // Organize services into categories
-  const serviceColumns = useMemo(() => {
-    const activeCategories = (categories || []).filter(
-      (category) => category?.isActive !== false
-    );
-
-    const columns = activeCategories.map((category) => {
-      const categoryName = (category.name || '')
-        .trim()
-        .toLowerCase();
-
-      return {
-        id:
-          category._id ||
-          category.id ||
-          category.slug ||
-          category.name,
-
-        name: category.name,
-        slug: category.slug,
-        tagline: category.tagline,
-        icon: category.icon || category.name,
-        bannerImage: category.bannerImage || '',
-
-        services: services.filter(
-          (service) =>
-            service.isActive !== false &&
-            (service.category || '').trim().toLowerCase() ===
-            categoryName
-        ),
-      };
-    });
-
-    // Put unmatched services into a suitable category
-    const assignedSlugs = new Set(
-      columns.flatMap((column) =>
-        column.services.map((service) => service.slug)
-      )
-    );
-
-    const unmatched = services.filter(
-      (service) =>
-        service.isActive !== false &&
-        !assignedSlugs.has(service.slug)
-    );
-
-    unmatched.forEach((service) => {
-      const value = `${service.slug || ''} ${service.title || ''
-        }`.toLowerCase();
-
-      const target =
-        columns.find((column) => {
-          const categoryName = column.name.toLowerCase();
-
-          if (
-            value.includes('design') ||
-            value.includes('brand') ||
-            value.includes('creative')
-          ) {
-            return categoryName.includes('design');
-          }
-
-          if (
-            value.includes('web') ||
-            value.includes('app') ||
-            value.includes('software')
-          ) {
-            return categoryName.includes('development');
-          }
-
-          if (
-            value.includes('seo') ||
-            value.includes('market') ||
-            value.includes('ads') ||
-            value.includes('social') ||
-            value.includes('email marketing')
-          ) {
-            return categoryName.includes('marketing');
-          }
-
-          if (
-            value.includes('it') ||
-            value.includes('microsoft') ||
-            value.includes('workspace') ||
-            value.includes('email')
-          ) {
-            return categoryName.includes('it') || categoryName.includes('business');
-          }
-
-          return false;
-        }) || columns[0];
-
-      if (target) {
-        target.services.push(service);
-      }
-    });
-
-    return columns;
-  }, [categories, services]);
+  const serviceColumns = useMemo(
+    () => groupServicesIntoCategories(categories, services),
+    [categories, services]
+  );
 
   const toggleMobileMenu = () => {
     setMobileOpen((previous) => {
       const next = !previous;
       if (!next) {
         setMobileServicesOpen(false);
+        setOpenMobileCategoryId(null);
       }
       return next;
     });
+  };
+
+  const toggleMobileCategory = (categoryId) => {
+    setOpenMobileCategoryId((previous) =>
+      previous === categoryId ? null : categoryId
+    );
   };
 
   const closeAllMenus = () => {
     setServicesOpen(false);
     setMobileOpen(false);
     setMobileServicesOpen(false);
+    setOpenMobileCategoryId(null);
   };
 
   const closeMobileMenu = closeAllMenus;
@@ -525,8 +446,8 @@ const Navbar = () => {
               style={{
                 width:
                   serviceColumns.length >= 4
-                    ? 'min(1260px, calc(100vw - 32px))'
-                    : 'min(1040px, calc(100vw - 32px))',
+                    ? 'min(1320px, calc(100vw - 32px))'
+                    : 'min(1080px, calc(100vw - 32px))',
               }}
             >
               {/* TOP ARROW NOTCH: Points directly up to Services link */}
@@ -536,75 +457,107 @@ const Navbar = () => {
                 aria-hidden="true"
               />
 
-              {/* BACKEND-DRIVEN CATEGORY CARDS */}
-              <div className="gvn-mega-cards">
+              {/* LEFT FEATURE BANNER CARD */}
+              <div className="gvn-mega-banner">
+                <div className="gvn-banner-content">
+                  <div className="gvn-banner-eyebrow">
+                    <span>OUR SERVICES</span>
+                  </div>
+                  <h3 className="gvn-banner-title">
+                    End-to-End Digital Solutions
+                  </h3>
+                  <p className="gvn-banner-desc">
+                    From design to development and growth everything your business needs to scale.
+                  </p>
+                </div>
+
+                {/* Bottom decorative wave / aura graphic */}
+                <div className="gvn-banner-art" aria-hidden="true">
+                  <svg
+                    viewBox="0 0 280 120"
+                    fill="none"
+                    xmlns="http://www.w3.org/2000/svg"
+                    className="gvn-banner-wave-svg"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M0 60C45 20 95 90 155 55C215 20 245 80 280 40V120H0V60Z"
+                      fill="url(#gvnWaveGrad1)"
+                      opacity="0.65"
+                    />
+                    <path
+                      d="M0 78C55 45 105 105 165 68C225 32 255 92 280 62V120H0V78Z"
+                      fill="url(#gvnWaveGrad2)"
+                      opacity="0.88"
+                    />
+                    <defs>
+                      <linearGradient id="gvnWaveGrad1" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#c4b5fd" stopOpacity="0.45" />
+                        <stop offset="50%" stopColor="#818cf8" stopOpacity="0.65" />
+                        <stop offset="100%" stopColor="#c084fc" stopOpacity="0.35" />
+                      </linearGradient>
+                      <linearGradient id="gvnWaveGrad2" x1="0%" y1="0%" x2="100%" y2="100%">
+                        <stop offset="0%" stopColor="#a78bfa" stopOpacity="0.75" />
+                        <stop offset="60%" stopColor="#818cf8" stopOpacity="0.95" />
+                        <stop offset="100%" stopColor="#e879f9" stopOpacity="0.55" />
+                      </linearGradient>
+                    </defs>
+                  </svg>
+                </div>
+              </div>
+
+              {/* RIGHT MINIMAL CATEGORY COLUMNS */}
+              <div className="gvn-mega-categories">
                 {serviceColumns.map((column) => {
-                  const meta = getCategoryVisualMeta(column);
+                  const meta = getCategoryMeta(column);
                   return (
                     <div
-                      className="gvn-category-card"
+                      className="gvn-category-col"
                       key={column.id}
                     >
-                      {/* TOP ILLUSTRATED BANNER FROM BACKEND */}
-                      <div className="gvn-card-banner">
-                        <img
-                          src={meta.bannerImage}
-                          alt={column.name}
-                          className="gvn-card-banner-img"
-                        />
+                      {/* CATEGORY HEADER WITH ICON BADGE, TITLE & TAGLINE */}
+                      <div className="gvn-col-header">
+                        <div className={`gvn-col-badge ${meta.badgeClass}`}>
+                          {meta.icon}
+                        </div>
+                        <h4 className="gvn-col-title">
+                          {column.name}
+                        </h4>
+                        <p className="gvn-col-tagline">
+                          {meta.tagline}
+                        </p>
                       </div>
 
-                      {/* CARD BODY */}
-                      <div className="gvn-card-body">
-                        <div className="gvn-col-header">
-                          <div className={`gvn-col-badge ${meta.badgeClass}`}>
-                            {meta.icon}
-                          </div>
-                          <div className="gvn-col-heading-text">
-                            <h4 className="gvn-col-title">
-                              {column.name}
-                            </h4>
-                            <p className="gvn-col-tagline">
-                              {meta.tagline}
-                            </p>
-                          </div>
-                        </div>
-
-                        {/* SERVICES LIST CAPTURED FROM BACKEND */}
-                        <div className="gvn-service-items">
-                          {column.services.length > 0 ? (
-                            column.services.map((service, serviceIndex) => (
+                      {/* CLEAN MINIMAL SERVICE LINKS */}
+                      <div className="gvn-service-items">
+                        {column.services.length > 0 ? (
+                          column.services.map((service, serviceIndex) => {
+                            const servicePath = `/services/${service.slug}`;
+                            return (
                               <a
                                 key={
                                   service.slug ||
                                   service._id ||
                                   serviceIndex
                                 }
-                                href={`/services/${service.slug}`}
-                                className="gvn-service-row"
-                                onClick={(e) =>
-                                  handleNavClick(`/services/${service.slug}`, e)
-                                }
+                                href={servicePath}
+                                className={`gvn-service-row ${isActive(servicePath) ? 'is-current' : ''}`}
+                                onClick={(e) => handleNavClick(servicePath, e)}
                               >
-                                <span className="gvn-service-row-left">
-                                  <span className="gvn-service-icon">
-                                    {getServiceRowIcon(service)}
-                                  </span>
-                                  <span className="gvn-service-name">
-                                    {service.title}
-                                  </span>
+                                <span className="gvn-service-name">
+                                  {service.title}
                                 </span>
                                 <span className="gvn-service-arrow" aria-hidden="true">
                                   ›
                                 </span>
                               </a>
-                            ))
-                          ) : (
-                            <span className="gvn-empty-service">
-                              Coming soon
-                            </span>
-                          )}
-                        </div>
+                            );
+                          })
+                        ) : (
+                          <span className="gvn-empty-service">
+                            Coming soon
+                          </span>
+                        )}
                       </div>
                     </div>
                   );
@@ -729,7 +682,13 @@ const Navbar = () => {
               className={`gvn-mobile-link ${isServicesActive ? 'active' : ''
                 }`}
               onClick={() =>
-                setMobileServicesOpen((previous) => !previous)
+                setMobileServicesOpen((previous) => {
+                  const next = !previous;
+                  if (!next) {
+                    setOpenMobileCategoryId(null);
+                  }
+                  return next;
+                })
               }
               aria-expanded={mobileServicesOpen}
             >
@@ -749,39 +708,57 @@ const Navbar = () => {
               <div className="gvn-mobile-service-inner">
 
                 {serviceColumns.map((column) => {
-                  const meta = getCategoryVisualMeta(column);
+                  const meta = getCategoryMeta(column);
+                  const isCategoryOpen = openMobileCategoryId === column.id;
                   return (
                     <div
-                      className="gvn-mobile-category"
+                      className={`gvn-mobile-category ${isCategoryOpen ? 'is-open' : ''}`}
                       key={column.id}
                     >
 
-                      <div className="gvn-mobile-category-title">
-                        <div className={`gvn-category-icon ${meta.badgeClass}`}>
-                          {meta.icon}
-                        </div>
-
-                        <span>{column.name}</span>
-                      </div>
-
-                      {column.services.map((service, index) => (
-                        <a
-                          key={service.slug || index}
-                          href={`/services/${service.slug}`}
-                          className="gvn-mobile-service-link"
-                          onClick={(e) =>
-                            handleNavClick(`/services/${service.slug}`, e)
-                          }
-                        >
-                          <span className="gvn-mobile-service-left">
-                            <span className="gvn-service-icon">
-                              {getServiceRowIcon(service)}
-                            </span>
-                            <span>{service.title}</span>
+                      <button
+                        type="button"
+                        className="gvn-mobile-category-title"
+                        onClick={() => toggleMobileCategory(column.id)}
+                        aria-expanded={isCategoryOpen}
+                      >
+                        <span className="gvn-mobile-category-label">
+                          <span className={`gvn-category-icon ${meta.badgeClass}`}>
+                            {meta.icon}
                           </span>
-                          <span className="gvn-mobile-arrow" aria-hidden="true">›</span>
-                        </a>
-                      ))}
+                          <span>{column.name}</span>
+                        </span>
+
+                        <ChevronIcon
+                          className={`gvn-chevron gvn-mobile-cat-chevron ${isCategoryOpen ? 'rotated' : ''}`}
+                        />
+                      </button>
+
+                      <div
+                        className={`gvn-mobile-category-items ${isCategoryOpen ? 'expanded' : ''}`}
+                        aria-hidden={!isCategoryOpen}
+                      >
+                        <div className="gvn-mobile-category-items-inner">
+                          {column.services.length > 0 ? (
+                            column.services.map((service, index) => (
+                              <a
+                                key={service.slug || index}
+                                href={`/services/${service.slug}`}
+                                className="gvn-mobile-service-link"
+                                tabIndex={isCategoryOpen ? 0 : -1}
+                                onClick={(e) =>
+                                  handleNavClick(`/services/${service.slug}`, e)
+                                }
+                              >
+                                <span>{service.title}</span>
+                                <span className="gvn-mobile-arrow" aria-hidden="true">›</span>
+                              </a>
+                            ))
+                          ) : (
+                            <span className="gvn-empty-service">Coming soon</span>
+                          )}
+                        </div>
+                      </div>
 
                     </div>
                   );

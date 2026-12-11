@@ -523,6 +523,7 @@ export default function AdminDashboard() {
       if (res && res.success) {
         showToast(`Service "${srvTitle}" deleted successfully.`);
         loadServices();
+        window.dispatchEvent(new CustomEvent('gv-catalog-updated'));
       } else {
         alert(res?.message || 'Failed to delete service.');
       }
@@ -533,7 +534,7 @@ export default function AdminDashboard() {
   };
 
   const handleSeedDefaults = async () => {
-    if (!window.confirm('Sync or restore the 6 standard agency services into MongoDB?')) {
+    if (!window.confirm('Sync or restore all standard agency services into MongoDB?')) {
       return;
     }
     const token = getAdminToken();
@@ -542,6 +543,7 @@ export default function AdminDashboard() {
       if (res && res.success) {
         showToast(res.message || 'Services synced with MongoDB.');
         loadServices();
+        window.dispatchEvent(new CustomEvent('gv-catalog-updated'));
       } else {
         alert(res?.message || 'Failed to sync services.');
       }
@@ -553,6 +555,7 @@ export default function AdminDashboard() {
   const handleServiceSaved = (saved) => {
     showToast(`Service "${saved.title || 'Service'}" saved successfully!`);
     loadServices();
+    window.dispatchEvent(new CustomEvent('gv-catalog-updated'));
   };
 
   const handleLogout = () => {

@@ -35,7 +35,8 @@ export const getAllServices = async (req, res) => {
     let services = await Service.find(query).sort({ order: 1, createdAt: 1 });
 
     // If database is completely empty, automatically seed default services!
-    if (services.length === 0) {
+    const allServiceSlugs = await Service.find({}, 'slug').lean();
+    if (allServiceSlugs.length === 0) {
       console.log('No services found in database. Auto-seeding default services...');
       const seeded = await Service.insertMany(defaultServices);
       return res.status(200).json({
@@ -46,7 +47,7 @@ export const getAllServices = async (req, res) => {
     }
 
     // Auto-seed missing default services to ensure all 4 navbar columns are populated
-    const existingSlugs = new Set(services.map((s) => s.slug));
+    const existingSlugs = new Set(allServiceSlugs.map((s) => s.slug));
     const missingDefaults = defaultServices.filter((ds) => !existingSlugs.has(ds.slug));
     if (missingDefaults.length > 0) {
       console.log(`Found ${missingDefaults.length} missing default services. Auto-inserting...`);
@@ -187,7 +188,7 @@ export const createService = async (req, res) => {
       titleLine1: body.titleLine1 || body.title.split(' ')[0] || '',
       titleLine2: body.titleLine2 || body.title.split(' ').slice(1).join(' ') || '',
       description: body.description.trim(),
-      category: body.category ? body.category.trim() : 'Development & Digital Products',
+      category: body.category ? body.category.trim() : 'Development & Technology',
       subtitle: body.subtitle || `High-impact ${body.title} solutions engineered for maximum performance and growth.`,
       icon: body.icon || '⚡',
       ctaText: body.ctaText || 'BOOK NOW',

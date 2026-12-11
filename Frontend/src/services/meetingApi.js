@@ -60,6 +60,25 @@ export async function updateAvailabilityApi(availabilityData) {
 }
 
 /**
+ * Fetch a signed visual human-verification challenge for the booking form
+ */
+export async function getBookingChallengeApi() {
+  try {
+    const res = await fetch(`${API_BASE_URL}/verify-challenge`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    return await res.json();
+  } catch (error) {
+    console.error('Error fetching booking verification challenge:', error);
+    return {
+      success: false,
+      message: 'Failed to load verification challenge.',
+    };
+  }
+}
+
+/**
  * Book a new consultation meeting
  */
 export async function bookMeetingApi(bookingData) {

@@ -1,6 +1,7 @@
 import { Lead } from '../models/Lead.js';
 import XLSX from 'xlsx';
 import { sendLeadReplyEmail } from '../services/emailService.js';
+import { createBookingChallenge, verifyBookingChallenge } from '../utils/bookingChallenge.js';
 
 // Initial sample leads to seed if database is empty
 const SEED_LEADS = [
@@ -62,14 +63,77 @@ const SEED_LEADS = [
 ];
 
 /**
+ * @desc    Issue a short-lived signed visual human-verification challenge for inquiry forms
+ * @route   GET /api/leads/verify-challenge
+ * @access  Public
+ */
+export const getLeadChallenge = (req, res) => {
+  try {
+    const challenge = createBookingChallenge();
+    return res.status(200).json({
+      success: true,
+      ...challenge,
+    });
+  } catch (error) {
+    console.error('Error generating lead verification challenge:', error);
+    return res.status(500).json({
+      success: false,
+      message: 'Failed to generate human verification challenge.',
+    });
+  }
+};
+
+/**
  * @desc    Create a new lead from "Get In Touch" submission
  * @route   POST /api/leads
  * @access  Public
  */
 export const createLead = async (req, res) => {
   try {
-    const { name, email, service, message, comments, phone, company, budget } = req.body;
+    const {
+      name,
+      email,
+      service,
+      message,
+      comments,
+      phone,
+      company,
+      budget,
+      companyWebsite,
+      website,
+      formLoadedAt,
+      verificationToken,
+      verificationAnswer,
+    } = req.body;
     const finalMessage = message || comments;
+
+    // 0. Lightweight Bot Protection: Honeypot, timing & server-signed challenge verification
+    if (String(companyWebsite || website || '').trim().length > 0) {
+      return res.status(400).json({
+        success: false,
+        message: 'Unable to process request. Please reload the page and try again.',
+      });
+    }
+
+    if (formLoadedAt !== undefined && formLoadedAt !== null) {
+      const loadedAtMs = Number(formLoadedAt);
+      const elapsedMs = Date.now() - loadedAtMs;
+      if (Number.isFinite(loadedAtMs) && elapsedMs >= 0 && elapsedMs < 1500) {
+        return res.status(400).json({
+          success: false,
+          message: 'Form submitted too quickly. Please review your details and submit again.',
+        });
+      }
+    }
+
+    const challengeCheck = verifyBookingChallenge(verificationToken, verificationAnswer);
+    if (!challengeCheck.valid) {
+      return res.status(400).json({
+        success: false,
+        refreshChallenge: true,
+        message: challengeCheck.error,
+      });
+    }
 
     // Validation
     if (!name || !email || !service || !finalMessage) {

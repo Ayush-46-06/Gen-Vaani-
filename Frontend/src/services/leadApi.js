@@ -3,9 +3,39 @@ import { BASE_API } from './apiConfig.js';
 const API_BASE_URL = `${BASE_API}/leads`;
 
 /**
+ * Fetch a signed visual human-verification challenge for the Get In Touch form
+ */
+export async function getLeadChallengeApi() {
+  try {
+    const response = await fetch(`${API_BASE_URL}/verify-challenge`, {
+      method: 'GET',
+      cache: 'no-store',
+    });
+    return await response.json();
+  } catch (error) {
+    console.error('Error fetching lead verification challenge:', error);
+    return {
+      success: false,
+      message: 'Failed to load verification challenge.',
+    };
+  }
+}
+
+/**
  * Submit inquiry from Get In Touch form to MongoDB
  */
-export async function submitLeadApi({ name, email, service, comments, message, phone }) {
+export async function submitLeadApi({
+  name,
+  email,
+  service,
+  comments,
+  message,
+  phone,
+  companyWebsite,
+  formLoadedAt,
+  verificationToken,
+  verificationAnswer,
+}) {
   try {
     const response = await fetch(`${API_BASE_URL}`, {
       method: 'POST',
@@ -18,6 +48,10 @@ export async function submitLeadApi({ name, email, service, comments, message, p
         service,
         message: message || comments,
         phone: phone || '',
+        companyWebsite: companyWebsite || '',
+        formLoadedAt,
+        verificationToken: verificationToken || '',
+        verificationAnswer: verificationAnswer || '',
       }),
     });
 

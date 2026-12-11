@@ -1,7 +1,7 @@
 {
   "name": "genvaani-fullstack",
   "version": "1.0.0",
-  "description": "Gen-Vaani Fullstack Platform - Unified Vercel Deployment",
+  "description": "Gen-Vaani Fullstack Platform - Frontend (Vercel) & Backend (Render)",
   "type": "module",
   "scripts": {
     "build": "cd Frontend && npm install && npm run build",

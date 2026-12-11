@@ -1,29 +1,24 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
 import { FiMapPin, FiMail, FiPhone, FiArrowRight } from 'react-icons/fi';
 import { FaFacebookF, FaLinkedinIn, FaInstagram, FaTiktok } from 'react-icons/fa6';
 import { getServicesApi } from '../../services/serviceApi';
+import { DEFAULT_SERVICE_CATALOG } from '../../data/defaultServiceCatalog';
 import './Footer.css';
 import logo from '../../assets/PNG/genvaani-footer-logo-white.png';
 
-const DEFAULT_FOOTER_SERVICES = [
-  { slug: 'ui-ux-design', title: 'UI & UX Design' },
-  { slug: 'branding-identity', title: 'Branding & Identity' },
-  { slug: 'creative-design', title: 'Creative Design & Media' },
-  { slug: 'website-design', title: 'Website Design' },
-  { slug: 'website-development', title: 'Website Development' },
-  { slug: 'application-development', title: 'Application Development' },
-  { slug: 'custom-software', title: 'Custom Software & APIs' },
-  { slug: 'digital-marketing', title: 'Digital Marketing' },
-  { slug: 'google-ads-meta-ads', title: 'Google & Meta Ads' },
-  { slug: 'local-seo', title: 'Local SEO & Google Business' },
-  { slug: 'social-media-management', title: 'Social Media Management' },
-  { slug: 'email-marketing', title: 'Email Marketing' },
-  { slug: 'general-it-support', title: 'General IT Support' },
-  { slug: 'microsoft-365-setup', title: 'Microsoft 365 Setup' },
-  { slug: 'google-workspace-setup', title: 'Google Workspace Setup' },
-  { slug: 'business-email-solutions', title: 'Business Email Solutions' },
+const KEY_SERVICE_SLUGS = [
+  'website-development',
+  'application-development',
+  'google-ads-meta-ads',
+  'ui-ux-design',
+  'local-seo',
+  'digital-marketing',
 ];
+
+const DEFAULT_FOOTER_SERVICES = KEY_SERVICE_SLUGS
+  .map((slug) => DEFAULT_SERVICE_CATALOG.find((service) => service.slug === slug))
+  .filter(Boolean);
 
 const QUICK_LINKS = [
   { name: 'Home', path: '/' },
@@ -40,27 +35,30 @@ const Footer = () => {
 
   useEffect(() => {
     let isMounted = true;
-    getServicesApi().then((res) => {
-      if (isMounted && res && res.success && Array.isArray(res.services) && res.services.length > 0) {
-        setServices(res.services);
-      }
-    }).catch((err) => console.warn('Footer services fetch error:', err));
+
+    const loadServices = () => {
+      getServicesApi()
+        .then((res) => {
+          if (isMounted && res && res.success && Array.isArray(res.services) && res.services.length > 0) {
+            const activeServices = res.services.filter((s) => s?.isActive !== false);
+            if (activeServices.length > 0) {
+              setServices(activeServices.slice(0, 6));
+            }
+          }
+        })
+        .catch((err) => console.warn('Footer services fetch error:', err));
+    };
+
+    loadServices();
+    window.addEventListener('gv-catalog-updated', loadServices);
 
     return () => {
       isMounted = false;
+      window.removeEventListener('gv-catalog-updated', loadServices);
     };
   }, []);
 
-  // Split services into columns of at most 6 items each (e.g. 6, 6, 4 for 16 services)
-  const serviceChunks = useMemo(() => {
-    const list = services && services.length > 0 ? services : DEFAULT_FOOTER_SERVICES;
-    const chunkSize = 6;
-    const chunks = [];
-    for (let i = 0; i < list.length; i += chunkSize) {
-      chunks.push(list.slice(i, i + chunkSize));
-    }
-    return chunks.length > 0 ? chunks : [[]];
-  }, [services]);
+  const displayedServices = services.slice(0, 6);
 
   return (
     <footer className="footer-wrapper">
@@ -141,23 +139,22 @@ const Footer = () => {
             </ul>
           </div>
 
-          {/* Admin Services Dynamic List: Chunked into columns of at most 5 items each */}
-          <div className={`footer-col services-col ${serviceChunks.length > 1 ? 'services-col-multi' : ''}`}>
+          {/* Top 6 Key Services */}
+          <div className="footer-col services-col">
             <h4 className="footer-heading">Our Services</h4>
-            <div className="footer-services-grid">
-              {serviceChunks.map((chunk, chunkIdx) => (
-                <ul key={chunkIdx} className="footer-links-list">
-                  {chunk.map((svc) => (
-                    <li key={svc._id || svc.id || svc.slug}>
-                      <Link to={`/services/${svc.slug}`} className="footer-link">
-                        <FiArrowRight className="link-bullet-arrow" />
-                        <span>{svc.title}</span>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+            <ul className="footer-links-list">
+              {displayedServices.map((svc) => (
+                <li key={svc._id || svc.id || svc.slug}>
+                  <Link
+                    to={`/services/${svc.slug}`}
+                    className="footer-link"
+                  >
+                    <FiArrowRight className="link-bullet-arrow" />
+                    <span>{svc.title}</span>
+                  </Link>
+                </li>
               ))}
-            </div>
+            </ul>
           </div>
 
           {/* Contact Information */}
@@ -219,6 +216,13 @@ const Footer = () => {
             <Link to="/terms-of-service">Terms of Service</Link>
             <Link to="/privacy-policy">Privacy Policy</Link>
             <Link to="/cookie-policy">Cookie Policy</Link>
+            <button
+              type="button"
+              className="footer-cookie-btn"
+              onClick={() => window.dispatchEvent(new Event('gv-open-site-prefs'))}
+            >
+              Cookie Settings
+            </button>
           </div>
         </div>
       </div>

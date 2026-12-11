@@ -1,6 +1,6 @@
 services:
   - type: web
-    name: genvaani-backend
+    name: genvaani
     runtime: node
     plan: free
     region: singapore

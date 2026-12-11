@@ -1,19 +1,20 @@
 /**
- * Gen-Vaani Unified API Endpoint Configuration
+ * Gen-Vaani API Endpoint Configuration
  *
- * 1. Unified Vercel Deployment (Default):
- *    Frontend & Backend live on the same domain, so BASE_API defaults to '/api'.
- * 
- * 2. Local Development:
+ * 1. Local Development:
  *    Vite proxy in vite.config.js forwards '/api' requests to 'http://localhost:5000'.
  *
- * 3. Separate Deployment (Optional):
- *    If Frontend and Backend are hosted on separate domains/Vercel projects,
- *    set VITE_API_URL in your Vercel Environment Variables (e.g. https://your-backend.vercel.app).
+ * 2. Production (Vercel Frontend -> Render Backend):
+ *    Defaults to 'https://genvaani.onrender.com/api' (or VITE_API_URL if set).
  */
 
+const RENDER_BACKEND_URL = 'https://genvaani.onrender.com';
 const customApiUrl = import.meta.env.VITE_API_URL;
 
-export const BASE_API = customApiUrl
-  ? `${customApiUrl.replace(/\/$/, '')}/api`
-  : '/api';
+const resolvedOrigin = customApiUrl
+  ? customApiUrl.replace(/\/+$/, '')
+  : import.meta.env.DEV
+    ? ''
+    : RENDER_BACKEND_URL;
+
+export const BASE_API = `${resolvedOrigin}/api`;
