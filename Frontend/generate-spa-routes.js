@@ -166,7 +166,15 @@ function buildPreRenderedBodyHtml(routePath, seo) {
     `;
   }
 
+  const initialSplash = `
+    <div aria-hidden="true" style="position:fixed;inset:0;z-index:999998;background:#02071d;pointer-events:none;overflow:hidden">
+      <div style="position:absolute;width:520px;height:520px;border-radius:50%;background:radial-gradient(circle,rgba(0,203,240,0.16) 0%,transparent 68%);filter:blur(60px);top:50%;left:42%;transform:translate(-50%,-50%)"></div>
+      <div style="position:absolute;width:480px;height:480px;border-radius:50%;background:radial-gradient(circle,rgba(224,170,255,0.14) 0%,transparent 68%);filter:blur(60px);top:50%;left:58%;transform:translate(-50%,-50%)"></div>
+    </div>
+  `.trim();
+
   const snapshot = `
+    ${initialSplash}
     <main style="background:#020b2d;color:#f8fafc;font-family:Inter,system-ui,sans-serif;padding:40px 24px;line-height:1.65;max-width:1080px;margin:0 auto">
       <header style="margin-bottom:24px;border-bottom:1px solid rgba(255,255,255,0.12);padding-bottom:16px">
         <strong style="font-size:1.25rem">${escapeHtmlText(BRAND_INFO.name)}</strong> — <span>${escapeHtmlText(BRAND_INFO.tagline)}</span>
