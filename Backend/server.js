@@ -1,6 +1,7 @@
 import express from 'express';
 import cors from 'cors';
 import dotenv from 'dotenv';
+import mongoose from 'mongoose';
 import { connectDB } from './src/config/db.js';
 import adminRoutes from './src/routes/adminRoutes.js';
 import leadRoutes from './src/routes/leadRoutes.js';
@@ -20,13 +21,33 @@ const PORT = process.env.PORT || 5000;
 // Connect to MongoDB initially
 connectDB();
 
-// Middleware to ensure DB connection is ready on every request (crucial for Vercel serverless)
-app.use(async (req, res, next) => {
+const DB_EXEMPT_PATHS = new Set([
+  '/api/health',
+  '/api/leads/verify-challenge',
+  '/api/meetings/verify-challenge',
+]);
+
+// Middleware to ensure DB connection is ready before hitting database-backed routes
+app.use('/api', async (req, res, next) => {
+  const fullPath = `/api${req.path === '/' ? '' : req.path}`;
+  if (DB_EXEMPT_PATHS.has(fullPath)) {
+    return next();
+  }
+
   try {
     await connectDB();
   } catch (err) {
     console.error('[DB Middleware Error]:', err.message);
   }
+
+  if (mongoose.connection.readyState !== 1) {
+    return res.status(503).json({
+      success: false,
+      message:
+        'Database connection is unavailable. If running locally, check that your current IP address is whitelisted in MongoDB Atlas Network Access.',
+    });
+  }
+
   next();
 });
 

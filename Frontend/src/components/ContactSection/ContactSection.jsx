@@ -1,5 +1,10 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import { getLeadChallengeApi, submitLeadApi } from '../../services/leadApi';
+import {
+  createLocalCaptcha,
+  loadCaptchaChallenge,
+  verifyCaptchaBeforeSubmit,
+} from '../../utils/captchaChallenge';
 import './ContactSection.css';
 
 const ContactSection = () => {
@@ -13,27 +18,17 @@ const ContactSection = () => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState({ type: '', message: '' });
   const [honeypot, setHoneypot] = useState('');
-  const [challenge, setChallenge] = useState({ token: '', imageDataUrl: '' });
+  const [challenge, setChallenge] = useState(() => createLocalCaptcha());
   const [verificationAnswer, setVerificationAnswer] = useState('');
-  const [loadingChallenge, setLoadingChallenge] = useState(true);
-  const [challengeError, setChallengeError] = useState('');
+  const [loadingChallenge, setLoadingChallenge] = useState(false);
   const formLoadedAtRef = useRef(0);
 
   const loadVerificationChallenge = useCallback(async () => {
     setLoadingChallenge(true);
-    setChallengeError('');
     setVerificationAnswer('');
     try {
-      const res = await getLeadChallengeApi();
-      if (res && res.success && res.token && res.imageDataUrl) {
-        setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
-      } else {
-        setChallenge({ token: '', imageDataUrl: '' });
-        setChallengeError(res?.message || 'Unable to load verification challenge.');
-      }
-    } catch {
-      setChallenge({ token: '', imageDataUrl: '' });
-      setChallengeError('Unable to reach verification service. Please retry.');
+      const next = await loadCaptchaChallenge(getLeadChallengeApi);
+      setChallenge(next);
     } finally {
       setLoadingChallenge(false);
     }
@@ -46,20 +41,16 @@ const ContactSection = () => {
       .then((res) => {
         if (!active) return;
         if (res && res.success && res.token && res.imageDataUrl) {
-          setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
-          setChallengeError('');
-        } else {
-          setChallenge({ token: '', imageDataUrl: '' });
-          setChallengeError(res?.message || 'Unable to load verification challenge.');
+          setChallenge({
+            token: res.token,
+            imageDataUrl: res.imageDataUrl,
+            expectedCode: '',
+            isLocal: false,
+          });
         }
       })
       .catch(() => {
-        if (!active) return;
-        setChallenge({ token: '', imageDataUrl: '' });
-        setChallengeError('Unable to reach verification service. Please retry.');
-      })
-      .finally(() => {
-        if (active) setLoadingChallenge(false);
+        // Keep local alphanumeric CAPTCHA when backend challenge endpoint is unavailable
       });
 
     return () => {
@@ -82,19 +73,12 @@ const ContactSection = () => {
       return;
     }
 
-    if (!challenge.token) {
-      setFeedback({
-        type: 'error',
-        message: 'Human verification check is still loading. Please wait or click refresh.',
-      });
-      return;
-    }
-
-    if (!verificationAnswer.trim()) {
-      setFeedback({
-        type: 'error',
-        message: 'Please enter the human verification answer before sending your message.',
-      });
+    const captchaCheck = verifyCaptchaBeforeSubmit(challenge, verificationAnswer);
+    if (!captchaCheck.valid) {
+      setFeedback({ type: 'error', message: captchaCheck.message });
+      if (captchaCheck.refresh) {
+        loadVerificationChallenge();
+      }
       return;
     }
 
@@ -140,7 +124,7 @@ const ContactSection = () => {
       console.error(err);
       setFeedback({
         type: 'error',
-        message: 'A network error occurred. Please ensure backend is running.',
+        message: 'A network error occurred. Please try again shortly.',
       });
     } finally {
       setIsSubmitting(false);
@@ -295,27 +279,19 @@ const ContactSection = () => {
                 <span className="lead-human-check-badge" aria-hidden="true">🛡️</span>
                 <div>
                   <strong className="lead-human-check-title">Human Verification <span>*</span></strong>
-                  <p className="lead-human-check-subtitle">Quick check to prevent spam inquiries</p>
+                  <p className="lead-human-check-subtitle">Type the letters &amp; numbers shown</p>
                 </div>
               </div>
 
               <div className="lead-human-check-controls">
                 {loadingChallenge ? (
-                  <span className="lead-human-check-loading">Loading check...</span>
-                ) : challenge.imageDataUrl ? (
+                  <span className="lead-human-check-loading">Loading code...</span>
+                ) : (
                   <img
                     src={challenge.imageDataUrl}
-                    alt="Visual math verification challenge"
+                    alt="Alphanumeric verification code"
                     className="lead-human-check-svg"
                   />
-                ) : (
-                  <button
-                    type="button"
-                    className="lead-human-check-retry"
-                    onClick={loadVerificationChallenge}
-                  >
-                    {challengeError ? 'Retry check' : 'Load check'}
-                  </button>
                 )}
 
                 <button
@@ -323,20 +299,23 @@ const ContactSection = () => {
                   className="lead-human-check-refresh"
                   onClick={loadVerificationChallenge}
                   disabled={loadingChallenge}
-                  title="Get a new verification question"
-                  aria-label="Get a new verification question"
+                  title="Generate a new verification code"
+                  aria-label="Generate a new verification code"
                 >
                   ↻
                 </button>
 
                 <input
                   type="text"
-                  inputMode="numeric"
-                  maxLength={4}
+                  inputMode="text"
+                  autoCapitalize="characters"
+                  autoComplete="off"
+                  spellCheck={false}
+                  maxLength={6}
                   value={verificationAnswer}
                   onChange={(e) => setVerificationAnswer(e.target.value)}
-                  placeholder="Answer"
-                  aria-label="Verification calculation answer"
+                  placeholder="Enter code"
+                  aria-label="Enter the verification code shown"
                   className="lead-human-check-input"
                   required
                 />

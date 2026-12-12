@@ -2,6 +2,9 @@ import crypto from 'crypto';
 
 const CHALLENGE_TTL_MS = 15 * 60 * 1000;
 const usedNonces = new Map(); // nonce -> exp
+const CAPTCHA_LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+const CAPTCHA_DIGITS = '23456789';
+const CAPTCHA_ALPHANUMERIC = `${CAPTCHA_LETTERS}${CAPTCHA_DIGITS}`;
 
 function getChallengeSecret() {
   return process.env.JWT_SECRET || 'genvaani_cyber_security_jwt_secret_key_2026_x89!';
@@ -24,7 +27,7 @@ if (typeof cleanupTimer.unref === 'function') {
 function hashAnswer(nonce, answer, exp) {
   return crypto
     .createHmac('sha256', getChallengeSecret())
-    .update(`${nonce}:${String(answer).trim()}:${exp}`)
+    .update(`${nonce}:${String(answer).trim().toUpperCase()}:${exp}`)
     .digest('hex');
 }
 
@@ -35,35 +38,61 @@ function signPayload(payloadStr) {
     .digest('base64url');
 }
 
-function buildVisualSvg(a, b) {
-  const chars = [String(a), '+', String(b), '=', '?'];
-  const xPositions = [18, 44, 68, 94, 118];
-  const palette = ['#00278a', '#0369a1', '#0f172a', '#0284c7', '#00278a'];
+function generateCaptchaCode(length = 6) {
+  const chars = Array.from({ length }, () => {
+    const idx = crypto.randomInt(0, CAPTCHA_ALPHANUMERIC.length);
+    return CAPTCHA_ALPHANUMERIC[idx];
+  });
+
+  // Guarantee at least one letter and one digit appear in every code
+  const hasLetter = chars.some((ch) => CAPTCHA_LETTERS.includes(ch));
+  const hasDigit = chars.some((ch) => CAPTCHA_DIGITS.includes(ch));
+  if (!hasLetter) {
+    chars[crypto.randomInt(0, length)] = CAPTCHA_LETTERS[crypto.randomInt(0, CAPTCHA_LETTERS.length)];
+  }
+  if (!hasDigit) {
+    const pos = crypto.randomInt(0, length);
+    chars[pos] = CAPTCHA_DIGITS[crypto.randomInt(0, CAPTCHA_DIGITS.length)];
+  }
+
+  return chars.join('');
+}
+
+function buildVisualSvg(code) {
+  const palette = ['#00278a', '#0369a1', '#0f172a', '#0284c7', '#1e3a8a', '#0369a1'];
+  const chars = code.split('');
 
   const charSvg = chars
     .map((ch, idx) => {
-      const y = 26 + ((idx % 2 === 0 ? -1 : 1) * ((a + idx) % 3));
-      const rot = ((idx % 2 === 0 ? 1 : -1) * (4 + ((b + idx) % 6)));
-      return `<text x="${xPositions[idx]}" y="${y}" font-family="Inter,Segoe UI,Arial,sans-serif" font-size="20" font-weight="800" fill="${palette[idx]}" transform="rotate(${rot} ${xPositions[idx]} ${y})">${ch}</text>`;
+      const seed = ch.charCodeAt(0) + idx * 7;
+      const x = 16 + idx * 22;
+      const y = 29 + (idx % 2 === 0 ? -1 : 1) * (seed % 4);
+      const rot = (idx % 2 === 0 ? 1 : -1) * (5 + (seed % 11));
+      const color = palette[idx % palette.length];
+      return `<text x="${x}" y="${y}" font-family="'Courier New',Consolas,monospace" font-size="22" font-weight="800" fill="${color}" transform="rotate(${rot} ${x} ${y})">${ch}</text>`;
     })
     .join('');
 
-  const line1Y = 10 + (a % 10);
-  const line2Y = 26 + (b % 10);
+  const c0 = code.charCodeAt(0);
+  const c1 = code.charCodeAt(1);
+  const line1Y = 10 + (c0 % 14);
+  const line2Y = 24 + (c1 % 14);
 
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="144" height="44" viewBox="0 0 144 44">
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="156" height="46" viewBox="0 0 156 46">
     <defs>
       <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
         <stop offset="0%" stop-color="#f0f9ff"/>
-        <stop offset="100%" stop-color="#e0f2fe"/>
+        <stop offset="100%" stop-color="#dbeafe"/>
       </linearGradient>
     </defs>
-    <rect width="144" height="44" rx="8" fill="url(#bg)"/>
-    <path d="M4 ${line1Y} Q 72 ${38 - line1Y} 140 ${line2Y}" stroke="#38bdf8" stroke-width="1.3" stroke-opacity="0.45" fill="none"/>
-    <path d="M8 ${line2Y} Q 72 8 136 ${line1Y}" stroke="#0284c7" stroke-width="1.1" stroke-opacity="0.3" fill="none"/>
-    <circle cx="28" cy="11" r="1.4" fill="#7dd3fc"/>
-    <circle cx="106" cy="34" r="1.4" fill="#7dd3fc"/>
-    <circle cx="82" cy="10" r="1.2" fill="#93c5fd"/>
+    <rect width="156" height="46" rx="9" fill="url(#bg)"/>
+    <path d="M4 ${line1Y} Q 78 ${40 - line1Y} 152 ${line2Y}" stroke="#38bdf8" stroke-width="1.3" stroke-opacity="0.55" fill="none"/>
+    <path d="M6 ${line2Y} Q 78 6 150 ${line1Y}" stroke="#0284c7" stroke-width="1.15" stroke-opacity="0.38" fill="none"/>
+    <path d="M10 34 Q 82 14 146 22" stroke="#93c5fd" stroke-width="0.95" stroke-dasharray="3 3" fill="none"/>
+    <circle cx="24" cy="11" r="1.4" fill="#38bdf8" fill-opacity="0.6"/>
+    <circle cx="74" cy="38" r="1.3" fill="#0284c7" fill-opacity="0.45"/>
+    <circle cx="122" cy="10" r="1.5" fill="#60a5fa" fill-opacity="0.6"/>
+    <circle cx="140" cy="35" r="1.3" fill="#38bdf8" fill-opacity="0.55"/>
     ${charSvg}
   </svg>`;
 
@@ -71,9 +100,7 @@ function buildVisualSvg(a, b) {
 }
 
 export function createBookingChallenge() {
-  const a = crypto.randomInt(2, 13);
-  const b = crypto.randomInt(1, 10);
-  const answer = String(a + b);
+  const answer = generateCaptchaCode(6);
   const nonce = crypto.randomBytes(12).toString('hex');
   const exp = Date.now() + CHALLENGE_TTL_MS;
 
@@ -88,7 +115,7 @@ export function createBookingChallenge() {
 
   return {
     token: `${payloadB64}.${sig}`,
-    imageDataUrl: buildVisualSvg(a, b),
+    imageDataUrl: buildVisualSvg(answer),
     expiresInSeconds: Math.floor(CHALLENGE_TTL_MS / 1000),
   };
 }
@@ -127,11 +154,11 @@ export function verifyBookingChallenge(token, userAnswer) {
   }
 
   if (Date.now() > Number(payload.exp)) {
-    return { valid: false, error: 'Verification challenge expired. Please solve the updated question.' };
+    return { valid: false, error: 'Verification code expired. Please enter the updated code.' };
   }
 
   if (usedNonces.has(payload.nonce)) {
-    return { valid: false, error: 'This verification code was already used. Please solve the new question.' };
+    return { valid: false, error: 'This verification code was already used. Please enter the new code.' };
   }
 
   const candidateHash = hashAnswer(payload.nonce, trimmedAnswer, payload.exp);
@@ -139,7 +166,7 @@ export function verifyBookingChallenge(token, userAnswer) {
   const hashB = Buffer.from(String(payload.hash), 'utf8');
 
   if (hashA.length !== hashB.length || !crypto.timingSafeEqual(hashA, hashB)) {
-    return { valid: false, error: 'Incorrect verification answer. Please try the updated question.' };
+    return { valid: false, error: 'Verification code does not match. Please enter the new code.' };
   }
 
   usedNonces.set(payload.nonce, Number(payload.exp));

@@ -639,7 +639,7 @@
 }
 
 .lead-human-check-input {
-  width: 96px;
+  width: 122px;
   height: 42px;
   padding: 8px 12px;
   border: 1px solid rgba(0, 39, 138, 0.22);
@@ -647,8 +647,10 @@
   background: #ffffff;
   text-align: center;
   font-family: inherit;
-  font-size: 0.95rem;
+  font-size: 0.92rem;
   font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
   color: #00278a;
   outline: none;
   box-sizing: border-box;

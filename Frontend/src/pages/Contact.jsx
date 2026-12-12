@@ -16,6 +16,11 @@ import {
 } from '../data/countryCodes';
 import { validateAndFormatPhone } from '../utils/phoneValidation';
 import {
+  createLocalCaptcha,
+  loadCaptchaChallenge,
+  verifyCaptchaBeforeSubmit,
+} from '../utils/captchaChallenge';
+import {
   DEFAULT_SERVICE_CATALOG,
 } from '../data/defaultServiceCatalog';
 import { getServicesApi } from '../services/serviceApi';
@@ -265,10 +270,9 @@ export default function Contact() {
   const [honeypot, setHoneypot] = useState('');
   const [phoneTouched, setPhoneTouched] = useState(false);
   const step2OpenedAtRef = useRef(Date.now());
-  const [challenge, setChallenge] = useState({ token: '', imageDataUrl: '' });
+  const [challenge, setChallenge] = useState(() => createLocalCaptcha());
   const [verificationAnswer, setVerificationAnswer] = useState('');
   const [loadingChallenge, setLoadingChallenge] = useState(false);
-  const [challengeError, setChallengeError] = useState('');
 
   // Availability settings fetched from admin portal
   const [aestSlots, setAestSlots] = useState(DEFAULT_AEST_SLOTS);
@@ -480,19 +484,10 @@ export default function Contact() {
 
   const loadVerificationChallenge = useCallback(async () => {
     setLoadingChallenge(true);
-    setChallengeError('');
     setVerificationAnswer('');
     try {
-      const res = await getBookingChallengeApi();
-      if (res && res.success && res.token && res.imageDataUrl) {
-        setChallenge({ token: res.token, imageDataUrl: res.imageDataUrl });
-      } else {
-        setChallenge({ token: '', imageDataUrl: '' });
-        setChallengeError(res?.message || 'Unable to load verification challenge.');
-      }
-    } catch {
-      setChallenge({ token: '', imageDataUrl: '' });
-      setChallengeError('Unable to reach verification service. Please retry.');
+      const next = await loadCaptchaChallenge(getBookingChallengeApi);
+      setChallenge(next);
     } finally {
       setLoadingChallenge(false);
     }
@@ -577,13 +572,12 @@ export default function Contact() {
 
     const formattedPhone = phoneCheck?.valid ? phoneCheck.normalized : '';
 
-    if (!challenge.token) {
-      setError('Human verification challenge is still loading. Please wait a moment or click refresh.');
-      return;
-    }
-
-    if (!verificationAnswer.trim()) {
-      setError('Please enter the verification answer below before confirming your booking.');
+    const captchaCheck = verifyCaptchaBeforeSubmit(challenge, verificationAnswer);
+    if (!captchaCheck.valid) {
+      setError(captchaCheck.message);
+      if (captchaCheck.refresh) {
+        loadVerificationChallenge();
+      }
       return;
     }
 
@@ -1438,27 +1432,19 @@ export default function Contact() {
                             <span className="human-check-badge" aria-hidden="true">🛡️</span>
                             <div>
                               <strong className="human-check-title">Human Verification <i>*</i></strong>
-                              <p className="human-check-subtitle">Quick check to prevent automated spam bookings</p>
+                              <p className="human-check-subtitle">Type the letters &amp; numbers shown</p>
                             </div>
                           </div>
 
                           <div className="human-check-controls">
                             {loadingChallenge ? (
-                              <span className="human-check-loading">Loading check...</span>
-                            ) : challenge.imageDataUrl ? (
+                              <span className="human-check-loading">Loading code...</span>
+                            ) : (
                               <img
                                 src={challenge.imageDataUrl}
-                                alt="Visual math verification challenge"
+                                alt="Alphanumeric verification code"
                                 className="human-check-svg"
                               />
-                            ) : (
-                              <button
-                                type="button"
-                                className="human-check-retry"
-                                onClick={loadVerificationChallenge}
-                              >
-                                {challengeError ? 'Retry check' : 'Load check'}
-                              </button>
                             )}
 
                             <button
@@ -1466,20 +1452,23 @@ export default function Contact() {
                               className="human-check-refresh"
                               onClick={loadVerificationChallenge}
                               disabled={loadingChallenge}
-                              title="Get a new verification question"
-                              aria-label="Get a new verification question"
+                              title="Generate a new verification code"
+                              aria-label="Generate a new verification code"
                             >
                               ↻
                             </button>
 
                             <input
                               type="text"
-                              inputMode="numeric"
-                              maxLength={4}
+                              inputMode="text"
+                              autoCapitalize="characters"
+                              autoComplete="off"
+                              spellCheck={false}
+                              maxLength={6}
                               value={verificationAnswer}
                               onChange={(e) => setVerificationAnswer(e.target.value)}
-                              placeholder="Answer"
-                              aria-label="Verification calculation answer"
+                              placeholder="Enter code"
+                              aria-label="Enter the verification code shown"
                               className="human-check-input"
                               required
                             />

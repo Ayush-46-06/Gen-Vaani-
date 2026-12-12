@@ -10,14 +10,19 @@ if (!cached) {
 export const connectDB = async () => {
   const uri = process.env.MONGO_URI || process.env.MONGODB_URI || 'mongodb://127.0.0.1:27017/genvaani';
 
-  if (cached.conn) {
+  if (mongoose.connection.readyState === 1) {
+    cached.conn = mongoose;
     return cached.conn;
+  }
+
+  if (cached.conn && mongoose.connection.readyState !== 1) {
+    cached.conn = null;
   }
 
   if (!cached.promise) {
     const opts = {
       bufferCommands: false,
-      serverSelectionTimeoutMS: 5000,
+      serverSelectionTimeoutMS: 10000,
     };
 
     cached.promise = mongoose.connect(uri, opts).then((mongooseInstance) => {
@@ -30,6 +35,7 @@ export const connectDB = async () => {
     cached.conn = await cached.promise;
     return cached.conn;
   } catch (error) {
+    cached.conn = null;
     cached.promise = null;
     console.error(`[DB] MongoDB Connection Warning: ${error.message}`);
     return null;
