@@ -61,7 +61,7 @@ export async function submitLeadApi({
     console.error('Error submitting lead:', error);
     return {
       success: false,
-      message: 'Failed to connect to backend server. Please verify backend is running on port 5000.',
+      message: 'Failed to connect to backend server. Please try again in a moment.',
     };
   }
 }

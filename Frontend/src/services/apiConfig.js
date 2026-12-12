@@ -12,7 +12,7 @@ const RENDER_BACKEND_URL = 'https://genvaani.onrender.com';
 const customApiUrl = import.meta.env.VITE_API_URL;
 
 const resolvedOrigin = customApiUrl
-  ? customApiUrl.replace(/\/+$/, '')
+  ? customApiUrl.trim().replace(/\/+$/, '').replace(/\/api$/i, '')
   : import.meta.env.DEV
     ? ''
     : RENDER_BACKEND_URL;

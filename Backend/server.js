@@ -65,7 +65,15 @@ app.use((req, res, next) => {
   next();
 });
 
-// Health check endpoint
+// Root & health check endpoints
+app.get('/', (req, res) => {
+  res.status(200).json({
+    status: 'online',
+    service: 'Gen-Vaani Backend API',
+    health: '/api/health',
+  });
+});
+
 app.get('/api/health', (req, res) => {
   res.status(200).json({
     status: 'online',

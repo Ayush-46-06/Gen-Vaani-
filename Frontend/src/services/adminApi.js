@@ -27,7 +27,7 @@ export async function registerAdminApi(data) {
     console.error('API Error in registerAdminApi:', err);
     return {
       success: false,
-      message: 'Unable to reach backend server. Please ensure backend is running on port 5000.',
+      message: 'Unable to reach backend server. Please try again in a moment.',
     };
   }
 }
@@ -52,7 +52,7 @@ export async function loginAdminApi(credentials) {
     console.error('API Error in loginAdminApi:', err);
     return {
       success: false,
-      message: 'Unable to reach backend server. Please ensure backend is running on port 5000.',
+      message: 'Unable to reach backend server. Please try again in a moment.',
     };
   }
 }
